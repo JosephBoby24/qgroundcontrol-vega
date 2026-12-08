@@ -131,7 +131,12 @@ void StandardModes::gotMessage(MAV_RESULT result, VehicleTypes::RequestMessageRe
             requestMode(availableModes.mode_index + 1);
         }
     } else {
-        qCWarning(StandardModesLog) << "Failed to retrieve available modes - REQUEST_MESSAGE:MAV_RESULT" << QGCMAVLink::mavResultToString(result) << "failureCode:" << failureCode;
+        if (_vehicle && _vehicle->vegaFirmware() && (result == MAV_RESULT_UNSUPPORTED)) {
+            qCDebug(StandardModesLog) << "Available modes unsupported by VEGA ARIES firmware";
+        } else {
+            qCWarning(StandardModesLog) << "Failed to retrieve available modes - REQUEST_MESSAGE:MAV_RESULT"
+                                        << QGCMAVLink::mavResultToString(result) << "failureCode:" << failureCode;
+        }
         emit requestCompleted();
     }
 }

@@ -102,14 +102,14 @@ Applied strictly inside `src/AutoPilotPlugins/VEGA/` so QGC's global `QGCPalette
 
 Activated inside `src/Vehicle/VehicleSetup/VehicleConfigView.qml` exclusively when `_activeVehicle.vegaFirmware` is `true`. All 11 sections remain visible in the left navigation rail at all times:
 
-1. **Summary** (`VEGASummaryPage.qml`) — Vehicle identity, frame metadata, and hardware/subsystem capability grid
-2. **Frame** (`VEGAFramePage.qml`) — Interactive `FRAME_TYPE` draft selection (`Quad Plus (0)` / `Quad X (1)`), `Apply Frame to RAM` / `Revert` / `Retry`, confirmed-only SVG (`/qmlimages/Airframe/QuadRotorPlus.svg` / `QuadRotorX.svg`) and label updates, RAM-only notice
-3. **Radio** (`VEGARadioPage.qml`) — Honest RC capability & channel count state
+1. **Summary** (`VEGASummaryPage.qml`) — Vehicle identity, live attitude/baro/CPU/battery telemetry, `HEARTBEAT`/`SYS_HLTH` health badge, and hardware/subsystem capability summary
+2. **Frame** (`VEGAFramePage.qml`) — Confirmed `FRAME_CLASS` (`Quad (1)` fixed) and `FRAME_TYPE` (`Plus (0)` / `X (1)`) state, draft selection, `Apply Frame to RAM` / `Revert` / `Retry`, live `SERVO_OUTPUT_RAW` (`0` safe defaults), disabled unsupported motor test and flash-save controls, RAM-only notice
+3. **Radio** (`VEGARadioPage.qml`) — Live `RC_CHANNELS` monitor (`chancount = 0`, `rssi = 255` unavailable), explicit UART2 secondary MAVLink endpoint clarity (`RC_UART=2`, `RC_BAUD=57600`, `RC_ENABLE=1`), and disabled unsupported RC calibration
 4. **Flight Modes** (`VEGAFlightModesPage.qml`) — `HEARTBEAT` mode readback (`PreFlight`/`Armed`) & unsupported command notice
-5. **Sensors** (`VEGASensorsPage.qml`) — IMU, barometer, GNSS, and magnetometer live states
-6. **Power** (`VEGAPowerPage.qml`) — Battery voltage/current/SOC state (never fabricated)
+5. **Sensors** (`VEGASensorsPage.qml`) — Live IMU (`HIGHRES_IMU` / `SCALED_IMU`), barometer, GNSS, and `MAG_SUPPORTED = 0` status; disabled unsupported runtime calibration buttons (`MAV_CMD_PREFLIGHT_CALIBRATION`); boot-time calibration notes and inline RAM bias/filter/health parameter editors (`VEGAParamRowEditor`)
+6. **Power** (`VEGAPowerPage.qml`) — Live `SYS_STATUS.voltage_battery` (with `BATTERY_STATUS` fallback), `PWR_RIP` ripple (`NAMED_VALUE_FLOAT`), firmware `power_mon` threshold view, read-only `ADC_POLL_MS`, and explicit `Unsupported` current/SoC/calibration state
 7. **Motors** (`VEGAMotorsPage.qml`) — Actuator/ESC capability notice (motor test safely withheld)
-8. **Safety** (`VEGASafetyPage.qml`) — Arming & failsafe capability notice
+8. **Safety** (`VEGASafetyPage.qml`) — Live `HEARTBEAT.system_status` and `sys_health` metrics (`SYS_HLTH`, `CPU_PCT`, `CPU_PEAK`, `RAM_PCT`, `STK_PEAK`, `TMP_BRD`, `LOOP_HZ`, task timings), bounded `STATUSTEXT` diagnostic log with Clear action, and disabled unsupported arming/failsafe/RTL controls
 9. **Tuning** (`VEGATuningPage.qml`) — PID/filter tuning placeholder & parameter exposure state
 10. **Parameters** (`VEGAParametersPage.qml`) — Full 52-parameter split browser/editor (`VEGAParameterController`), search & multi-axis filters (Category/Group, Type, Writable/Read-Only, State), discrete enum selector & signed `Int32` draft editor, validation, `Apply to RAM` / `Revert` / `Retry`, and permanent RAM-only storage warning
 11. **Firmware** (`VEGAFirmwarePage.qml`) — Verified `ARIES020` / `0.2.0` identity, `MAV_AUTOPILOT_GENERIC`, advertised capabilities, XMODEM-CRC bootloader note

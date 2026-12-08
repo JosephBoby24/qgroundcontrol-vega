@@ -23,7 +23,7 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("XMODEM-CRC RAM Loading Workflow")
         message: qsTr("VEGA ARIES v3.0 (THEJAS32) currently boots via ROM/bootloader XMODEM-CRC over UART into IRAM. In-app QGC firmware flashing is not implemented in Phase 1.")
-        accentColor: VEGATheme.accentCyan
+        accentColor: VEGATheme.accent
         backgroundColor: VEGATheme.accentSubtle
     }
 
@@ -36,7 +36,7 @@ VEGAPageShell {
         VEGAKeyValueRow {
             label: qsTr("Custom Firmware Identity")
             value: root._hasCaps ? root.capabilities.firmwareIdentityString : qsTr("Unknown")
-            valueColor: VEGATheme.accentCyan
+            valueColor: VEGATheme.accent
         }
 
         VEGAKeyValueRow {

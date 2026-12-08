@@ -17,4 +17,7 @@ private slots:
     void _testGenericVehicleUsesStockConfigView();
     void _testVegaParameterBrowserAndFiltering();
     void _testVegaFrameConfigurationUI();
+    void _testVegaPhase3PagesAndControls();
+    void _testVegaPhase4FlightOpsAndPlanViewUI();
+    void _testVegaPhase5FlightIntelligenceUI();
 };

@@ -47,6 +47,7 @@ public:
     Q_PROPERTY(bool                     containsItems           READ containsItems                          NOTIFY containsItemsChanged)            ///< true: Elemement is non-empty
     Q_PROPERTY(bool                     showCreateFromTemplate  READ showCreateFromTemplate                 NOTIFY showCreateFromTemplateChanged)   ///< true: No plan items and not in manual-creation mode; UI should show "create new plan" template selection
     Q_PROPERTY(bool                     syncInProgress          READ syncInProgress                         NOTIFY syncInProgressChanged)           ///< true: Information is currently being saved/sent, false: no active save/send in progress
+    Q_PROPERTY(bool missionUploadSupported READ missionUploadSupported NOTIFY missionUploadSupportedChanged)
     Q_PROPERTY(bool                     dirtyForSave            READ dirtyForSave                           NOTIFY dirtyForSaveChanged)             ///< true: Unsaved changes to disk are present, false: no changes since last save to disk
     Q_PROPERTY(bool                     dirtyForUpload          READ dirtyForUpload                         NOTIFY dirtyForUploadChanged)           ///< true: Unsent changes are present, false: no changes since last upload/download sync
     Q_PROPERTY(QString                  fileExtension           READ fileExtension                          CONSTANT)                               ///< File extension for missions
@@ -96,6 +97,7 @@ public:
     bool containsItems(void) const;
     bool showCreateFromTemplate(void) const { return !containsItems() && !_userSelectedManualCreation; }
     bool syncInProgress(void) const;
+    bool missionUploadSupported(void) const;
     bool dirtyForSave(void) const { return _dirtyForSave; }
     bool dirtyForUpload(void) const { return _dirtyForUpload; }
     QString fileExtension(void) const;
@@ -126,6 +128,7 @@ signals:
     void containsItemsChanged();
     void showCreateFromTemplateChanged();
     void syncInProgressChanged(void);
+    void missionUploadSupportedChanged(void);
     void dirtyForSaveChanged(bool dirtyForSave);
     void dirtyForUploadChanged(bool dirtyForUpload);
     void offlineChanged(bool offlineEditing);

@@ -31,6 +31,9 @@ public:
     Q_PROPERTY(bool guidedTakeoffWithoutAltitude    READ guidedTakeoffWithoutAltitude   CONSTANT)
     Q_PROPERTY(bool changeHeading                   READ changeHeading                  CONSTANT)
     Q_PROPERTY(bool vtolMulticopterTakeoff          READ vtolMulticopterTakeoff         NOTIFY vtolMulticopterTakeoffChanged)
+    Q_PROPERTY(bool arming READ arming NOTIFY armingChanged)
+    Q_PROPERTY(bool setHome READ setHome NOTIFY setHomeChanged)
+    Q_PROPERTY(bool missionUpload READ missionUpload NOTIFY missionUploadChanged)
 
     bool throttleModeCenterZero() const;
     bool negativeThrust() const;
@@ -48,10 +51,16 @@ public:
     bool guidedTakeoffWithoutAltitude() const;
     bool changeHeading() const;
     bool vtolMulticopterTakeoff() const;
+    bool arming() const;
+    bool setHome() const;
+    bool missionUpload() const;
 
 signals:
     void terrainFrameChanged();
     void vtolMulticopterTakeoffChanged();
+    void armingChanged();
+    void setHomeChanged();
+    void missionUploadChanged();
 
 private:
     Vehicle *_vehicle = nullptr;

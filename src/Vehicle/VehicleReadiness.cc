@@ -117,6 +117,12 @@ VehicleReadiness::Result VehicleReadiness::_evaluate(const Inputs& inputs)
             (inputs.armed || (inputs.sensorsHealthy && inputs.setupComplete)) ? Status::Ready : Status::NotReady;
     }
 
+    if (!inputs.armingSupported && !inputs.armed) {
+        result.canArm = false;
+        result.canTakeoff = false;
+        result.canStartMission = false;
+    }
+
     return result;
 }
 
@@ -142,6 +148,8 @@ VehicleReadiness::Inputs VehicleReadiness::_gatherInputs() const
     Inputs inputs;
 
     inputs.armed = _vehicle->armed();
+    const FirmwarePlugin* const firmwarePlugin = _vehicle->firmwarePlugin();
+    inputs.armingSupported = !firmwarePlugin || firmwarePlugin->supportsArming(_vehicle);
     inputs.initialConnectComplete = _vehicle->isInitialConnectComplete();
     inputs.healthReportWaitExpired = _healthReportWaitExpired;
 

@@ -280,6 +280,24 @@ public:
     void emitVegaSyntheticParamValue(const QString& paramName, qint32 value,
                                      MAV_PARAM_TYPE paramType = MAV_PARAM_TYPE_INT32);
 
+    /// VEGA Phase 3 telemetry and health test-injection helpers
+    void setVegaBatteryVoltageMv(uint16_t mv);
+    void setVegaPowerRippleMv(float mv);
+    void setVegaSensorHealth(bool imuHealthy, bool baroHealthy, bool gnssDetected, bool gnssFixValid);
+    void setVegaAttitudeDeg(float rollDeg, float pitchDeg, float yawDeg);
+    void setVegaBaroReadings(float absPressureHpa, float pressureAltM, float relativeAltM);
+    void setVegaSystemHealth(uint8_t mavState, int sysHlthCode, float cpuPct, float ramPct, float loopHz);
+    void emitVegaStatusText(MAV_SEVERITY severity, const QString& text);
+    void emitVegaTelemetryBurst();
+
+    /// VEGA Phase 4 reliability, telemetry staleness, GNSS, and mission test helpers
+    void setVegaTelemetrySuspended(bool suspended);
+    void setVegaGnssFix(int fixType, int satellites, double lat, double lon, double altMslM, double speedMs);
+    void setVegaDropNextCommandAck(uint16_t commandId, bool dropOnce = true);
+    void emitVegaDuplicateCommandAck(uint16_t commandId, uint8_t result);
+    void setVegaMissionDropNextRequestList(bool dropOnce = true);
+    void emitVegaUnexpectedMissionAck(MAV_MISSION_RESULT result);
+
     /// Simulates ArduPilot streaming MAG_CAL_REPORT(MAG_CAL_FAILED) after a failed onboard
     /// compass cal. Like real ArduPilot, the failed report keeps streaming until
     /// MAV_CMD_DO_CANCEL_MAG_CAL is received; MAV_CMD_DO_START_MAG_CAL does not stop it.
@@ -465,6 +483,21 @@ private:
     void _sendAttitudeTarget();
     void _sendLocalPositionNed();
     void _sendPositionTargetLocalNed();
+    void _sendVegaAttitude();
+    void _sendVegaHighresImu();
+    void _sendVegaScaledImu();
+    void _sendVegaRawImu();
+    void _sendVegaImuAndBaro();
+    void _sendVegaGpsRawInt();
+    void _sendVegaGlobalPositionInt();
+    void _sendVegaGpsAndGlobalPos();
+    void _sendVegaServoOutputRaw();
+    void _sendVegaNamedValueFloats();
+    void _sendVegaSystemTime();
+    void _sendVegaRcChannelsRaw();
+    void _handleVegaRequestMessage(uint32_t messageId, const mavlink_command_long_t* versionRequest,
+                                   uint8_t& commandResult);
+    void _processSetMessageInterval(const mavlink_command_long_t& request, uint8_t& commandResult, bool& noAck);
 
     void _paramRequestListWorker();
     void _logDownloadWorker();
@@ -699,6 +732,48 @@ private:
     int _vegaParamSetDelayedAckMs = 0;
     bool _vegaParamSetDuplicateAck = false;
     bool _vegaParamSetWrongTypeAck = false;
+
+    struct VegaTelemetryState
+    {
+        uint16_t batteryVoltageMv = UINT16_MAX;
+        float powerRippleMv = 0.0f;
+        bool imuHealthy = true;
+        bool baroHealthy = true;
+        bool gnssDetected = false;
+        bool gnssFixValid = false;
+        float rollDeg = 0.0f;
+        float pitchDeg = 0.0f;
+        float yawDeg = 0.0f;
+        float absPressureHpa = 1013.25f;
+        float pressureAltM = 0.0f;
+        float relativeAltM = 0.0f;
+        uint8_t mavState = MAV_STATE_STANDBY;
+        bool systemHealthExplicit = false;
+        int sysHlthCode = 0;
+        float cpuPct = 12.0f;
+        float cpuPeakPct = 12.0f;
+        float ramPct = 34.5f;
+        float stackPeakBytes = 1024.0f;
+        float boardTempC = 32.5f;
+        float loopHz = 200.0f;
+        float taskMaxUs = 450.0f;
+        float tImuUs = 180.0f;
+        float tBaroUs = 120.0f;
+        float tMavRxUs = 90.0f;
+        float tMavTxUs = 110.0f;
+        bool telemetrySuspended = false;
+        bool gnssCoordsOverride = false;
+        double gnssLat = 0.0;
+        double gnssLon = 0.0;
+        double gnssAltMslM = 0.0;
+        int gnssSatellites = 8;
+        double gnssSpeedMs = 0.0;
+        uint16_t dropNextCommandAckId = 0;
+        bool dropNextMissionRequestList = false;
+    };
+
+    mutable QMutex _vegaStateMutex;
+    VegaTelemetryState _vegaState;
     /// PX4 only streams parameters a module has looked up. These autopilot int32 parameters exist on the vehicle
     /// but are left out of the parameter list, while reads and writes by name are still answered.
     QMap<QString, int32_t> _px4UnusedParams;

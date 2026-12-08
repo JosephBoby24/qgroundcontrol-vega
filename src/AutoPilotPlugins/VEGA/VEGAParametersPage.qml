@@ -48,7 +48,7 @@ Item {
             return VEGATheme.error
         case VEGAParameterController.BannerSeverity.Info:
         default:
-            return VEGATheme.accentCyan
+            return VEGATheme.accent
         }
     }
 
@@ -74,25 +74,25 @@ Item {
         // Header + Refresh controls
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.4
+            implicitHeight: headerRow.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.1
             color: VEGATheme.bgSecondary
             border.width: 1
             border.color: VEGATheme.borderSubtle
-            radius: ScreenTools.defaultBorderRadius * 1.5
+            radius: 0
 
             RowLayout {
                 id: headerRow
                 anchors.fill: parent
-                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.75
+                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.6
                 spacing: ScreenTools.defaultFontPixelWidth * 1.5
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.2
+                    spacing: ScreenTools.defaultFontPixelHeight * 0.15
 
                     QGCLabel {
                         Layout.fillWidth: true
-                        text: qsTr("VEGA ARIES Parameters")
+                        text: qsTr("Parameters")
                         color: VEGATheme.textPrimary
                         font.pointSize: ScreenTools.largeFontPointSize
                         font.bold: true
@@ -165,7 +165,7 @@ Item {
             color: root._hasController ? root._bannerBgColor(root._controller.lastBannerSeverity) : VEGATheme.mutedSubtle
             border.width: 1
             border.color: root._hasController ? root._bannerColor(root._controller.lastBannerSeverity) : VEGATheme.borderSubtle
-            radius: ScreenTools.defaultBorderRadius
+            radius: 0
 
             RowLayout {
                 id: statusBannerRow
@@ -191,7 +191,7 @@ Item {
             color: VEGATheme.bgSecondary
             border.width: 1
             border.color: VEGATheme.borderSubtle
-            radius: ScreenTools.defaultBorderRadius * 1.25
+            radius: 0
 
             RowLayout {
                 id: filterGrid
@@ -303,7 +303,7 @@ Item {
                 color: VEGATheme.bgSecondary
                 border.width: 1
                 border.color: VEGATheme.borderSubtle
-                radius: ScreenTools.defaultBorderRadius * 1.25
+                radius: 0
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -353,10 +353,10 @@ Item {
                             objectName: "vegaParams_row_" + entry.name
                             width: paramListView.width - ScreenTools.defaultFontPixelWidth * 0.8
                             height: Math.round(ScreenTools.defaultFontPixelHeight * 3.8)
-                            color: rowDelegate.isSelected ? VEGATheme.accentSubtle : VEGATheme.bgElevated
+                            color: rowDelegate.isSelected ? VEGATheme.selectionSubtle : VEGATheme.bgElevated
                             border.width: 1
-                            border.color: rowDelegate.isSelected ? VEGATheme.accentCyan : VEGATheme.borderSubtle
-                            radius: ScreenTools.defaultBorderRadius
+                            border.color: rowDelegate.isSelected ? VEGATheme.selection : VEGATheme.borderSubtle
+                            radius: 0
 
                             MouseArea {
                                 anchors.fill: parent
@@ -383,7 +383,7 @@ Item {
 
                                         QGCLabel {
                                             text: rowDelegate.entry.name
-                                            color: rowDelegate.isSelected ? VEGATheme.accentCyan : VEGATheme.textPrimary
+                                            color: rowDelegate.isSelected ? VEGATheme.selection : VEGATheme.textPrimary
                                             font.pointSize: ScreenTools.defaultFontPointSize
                                             font.bold: true
                                         }
@@ -394,41 +394,19 @@ Item {
                                             font.pointSize: ScreenTools.smallFontPointSize
                                         }
 
-                                        Rectangle {
+                                        QGCLabel {
                                             visible: rowDelegate.entry.readOnly
-                                            color: VEGATheme.mutedSubtle
-                                            border.width: 1
-                                            border.color: VEGATheme.borderSubtle
-                                            radius: ScreenTools.defaultBorderRadius * 0.8
-                                            implicitWidth: roLabel.implicitWidth + ScreenTools.defaultFontPixelWidth
-                                            implicitHeight: roLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.15
-
-                                            QGCLabel {
-                                                id: roLabel
-                                                anchors.centerIn: parent
-                                                text: qsTr("Read-Only")
-                                                color: VEGATheme.textSecondary
-                                                font.pointSize: ScreenTools.smallFontPointSize * 0.9
-                                            }
+                                            text: qsTr("Read-only")
+                                            color: VEGATheme.textSecondary
+                                            font.pointSize: ScreenTools.smallFontPointSize
                                         }
 
-                                        Rectangle {
+                                        QGCLabel {
                                             visible: rowDelegate.entry.dirty ||
                                                      rowDelegate.entry.writeState !== VEGAParameterController.WriteState.Loaded
-                                            color: VEGATheme.bgSecondary
-                                            border.width: 1
-                                            border.color: root._writeStateColor(rowDelegate.entry.writeState)
-                                            radius: ScreenTools.defaultBorderRadius * 0.8
-                                            implicitWidth: wsLabel.implicitWidth + ScreenTools.defaultFontPixelWidth
-                                            implicitHeight: wsLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.15
-
-                                            QGCLabel {
-                                                id: wsLabel
-                                                anchors.centerIn: parent
-                                                text: rowDelegate.entry.writeStateLabel
-                                                color: root._writeStateColor(rowDelegate.entry.writeState)
-                                                font.pointSize: ScreenTools.smallFontPointSize * 0.9
-                                            }
+                                            text: rowDelegate.entry.writeStateLabel
+                                            color: root._writeStateColor(rowDelegate.entry.writeState)
+                                            font.pointSize: ScreenTools.smallFontPointSize
                                         }
                                     }
 
@@ -471,7 +449,7 @@ Item {
                 color: VEGATheme.bgSecondary
                 border.width: 1
                 border.color: VEGATheme.borderSubtle
-                radius: ScreenTools.defaultBorderRadius * 1.25
+                radius: 0
 
                 QGCFlickable {
                     objectName: "vegaParams_detailFlickable"
@@ -496,32 +474,20 @@ Item {
                                 objectName: "vegaParams_detailName"
                                 Layout.fillWidth: true
                                 text: root._selectedEntry ? root._selectedEntry.name : ""
-                                color: VEGATheme.accentCyan
+                                color: VEGATheme.accent
                                 font.pointSize: ScreenTools.largeFontPointSize
                                 font.bold: true
                             }
 
-                            Rectangle {
-                                color: VEGATheme.bgElevated
-                                border.width: 1
-                                border.color: root._selectedEntry
-                                                  ? root._writeStateColor(root._selectedEntry.writeState)
-                                                  : VEGATheme.borderSubtle
-                                radius: ScreenTools.defaultBorderRadius
-                                implicitWidth: detailBadgeLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 1.4
-                                implicitHeight: detailBadgeLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.3
-
-                                QGCLabel {
-                                    id: detailBadgeLabel
-                                    objectName: "vegaParams_detailWriteState"
-                                    anchors.centerIn: parent
-                                    text: root._selectedEntry ? root._selectedEntry.writeStateLabel : ""
-                                    color: root._selectedEntry
-                                               ? root._writeStateColor(root._selectedEntry.writeState)
-                                               : VEGATheme.textSecondary
-                                    font.pointSize: ScreenTools.smallFontPointSize
-                                    font.bold: true
-                                }
+                            QGCLabel {
+                                objectName: "vegaParams_detailWriteState"
+                                Layout.alignment: Qt.AlignVCenter
+                                text: root._selectedEntry ? root._selectedEntry.writeStateLabel : ""
+                                color: root._selectedEntry
+                                           ? root._writeStateColor(root._selectedEntry.writeState)
+                                           : VEGATheme.textSecondary
+                                font.pointSize: ScreenTools.smallFontPointSize
+                                font.bold: true
                             }
                         }
 
@@ -655,7 +621,7 @@ Item {
                                                      ? VEGATheme.error
                                                      : root._writeStateColor(root._selectedEntry.writeState))
                                               : VEGATheme.borderSubtle
-                            radius: ScreenTools.defaultBorderRadius
+                            radius: 0
 
                             QGCLabel {
                                 id: detailStatusLabel

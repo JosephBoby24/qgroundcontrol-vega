@@ -1,13 +1,15 @@
 #include "VEGACapabilityModel.h"
 
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+
 #include <QtCore/QtNumeric>
 
 #include "BatteryFactGroupListModel.h"
 #include "Fact.h"
 #include "FirmwarePlugin.h"
-#include "LinkInterface.h"
 #include "MAVLinkLib.h"
-#include "MAVLinkProtocol.h"
 #include "ParameterManager.h"
 #include "QGCLoggingCategory.h"
 #include "QmlObjectListModel.h"
@@ -24,7 +26,8 @@ bool isWatchedVegaParam(const QString& name)
 {
     return name == QLatin1String("FRAME_CLASS") || name == QLatin1String("FRAME_TYPE") ||
            name == QLatin1String("MAG_SUPPORTED") || name == QLatin1String("CAL_VOLATILE") ||
-           name == QLatin1String("CAL_SCHEMA") || name == QLatin1String("RC_ENABLE");
+           name == QLatin1String("CAL_SCHEMA") || name == QLatin1String("RC_ENABLE") ||
+           name == QLatin1String("RC_UART") || name == QLatin1String("RC_BAUD");
 }
 
 QString gnssFixTypeToString(int fixType)
@@ -47,6 +50,36 @@ QString gnssFixTypeToString(int fixType)
         default:
             return QStringLiteral("Unknown");
     }
+}
+
+QString capHeartbeatStatusToString(uint8_t mavState)
+{
+    switch (mavState) {
+        case MAV_STATE_BOOT:
+            return QStringLiteral("Boot");
+        case MAV_STATE_CALIBRATING:
+            return QStringLiteral("Calibrating");
+        case MAV_STATE_STANDBY:
+            return QStringLiteral("Standby");
+        case MAV_STATE_ACTIVE:
+            return QStringLiteral("Active");
+        case MAV_STATE_CRITICAL:
+            return QStringLiteral("Critical");
+        case MAV_STATE_EMERGENCY:
+            return QStringLiteral("Emergency");
+        case MAV_STATE_POWEROFF:
+            return QStringLiteral("Poweroff");
+        case MAV_STATE_FLIGHT_TERMINATION:
+            return QStringLiteral("Flight Termination");
+        default:
+            return QStringLiteral("Unknown");
+    }
+}
+
+QString extractCapNvfName(const char* rawName, size_t maxLen)
+{
+    const size_t len = strnlen(rawName, maxLen);
+    return QString::fromLatin1(rawName, static_cast<int>(len));
 }
 
 }  // namespace
@@ -121,20 +154,15 @@ void VEGACapabilityModel::_connectVehicleSignals()
     connect(_vehicle, &Vehicle::rcChannelsRawChanged, this, &VEGACapabilityModel::_onRcChannelsRawChanged);
 
     if (VehicleLinkManager* const linkMgr = _vehicle->vehicleLinkManager()) {
-        connect(linkMgr, &VehicleLinkManager::communicationLostChanged, this, &VEGACapabilityModel::_evaluate);
-        connect(linkMgr, &VehicleLinkManager::primaryLinkChanged, this, &VEGACapabilityModel::_evaluate);
+        connect(linkMgr, &VehicleLinkManager::communicationLostChanged, this, &VEGACapabilityModel::_onLinkStateChanged,
+                Qt::UniqueConnection);
+        connect(linkMgr, &VehicleLinkManager::primaryLinkChanged, this, &VEGACapabilityModel::_onLinkStateChanged,
+                Qt::UniqueConnection);
     }
 
     if (ParameterManager* const paramMgr = _vehicle->parameterManager()) {
-        connect(paramMgr, &ParameterManager::parametersReadyChanged, this, [this](bool) {
-            _connectWatchedParameter(QStringLiteral("FRAME_CLASS"));
-            _connectWatchedParameter(QStringLiteral("FRAME_TYPE"));
-            _connectWatchedParameter(QStringLiteral("MAG_SUPPORTED"));
-            _connectWatchedParameter(QStringLiteral("CAL_VOLATILE"));
-            _connectWatchedParameter(QStringLiteral("CAL_SCHEMA"));
-            _connectWatchedParameter(QStringLiteral("RC_ENABLE"));
-            _evaluate();
-        });
+        connect(paramMgr, &ParameterManager::parametersReadyChanged, this,
+                &VEGACapabilityModel::_onParametersReadyChanged, Qt::UniqueConnection);
         connect(paramMgr, &ParameterManager::missingParametersChanged, this, &VEGACapabilityModel::_evaluate);
         connect(paramMgr, &ParameterManager::parameterDownloadSkippedChanged, this, &VEGACapabilityModel::_evaluate);
         connect(paramMgr, &ParameterManager::factAdded, this, &VEGACapabilityModel::_onFactAdded);
@@ -145,6 +173,8 @@ void VEGACapabilityModel::_connectVehicleSignals()
         _connectWatchedParameter(QStringLiteral("CAL_VOLATILE"));
         _connectWatchedParameter(QStringLiteral("CAL_SCHEMA"));
         _connectWatchedParameter(QStringLiteral("RC_ENABLE"));
+        _connectWatchedParameter(QStringLiteral("RC_UART"));
+        _connectWatchedParameter(QStringLiteral("RC_BAUD"));
     }
 
     if (VehicleGPSFactGroup* const gps = _vehicle->gpsFactGroup()) {
@@ -160,8 +190,47 @@ void VEGACapabilityModel::_connectVehicleSignals()
         connect(batteries, &QmlObjectListModel::countChanged, this, &VEGACapabilityModel::_onBatteriesChanged);
     }
 
-    connect(MAVLinkProtocol::instance(), &MAVLinkProtocol::messageReceived, this,
-            &VEGACapabilityModel::_onMavlinkMessageReceived);
+    connect(_vehicle, &Vehicle::mavlinkMessageReceived, this, &VEGACapabilityModel::_onMavlinkMessageReceived,
+            Qt::UniqueConnection);
+}
+
+void VEGACapabilityModel::_onParametersReadyChanged(bool ready)
+{
+    Q_UNUSED(ready);
+    _connectWatchedParameter(QStringLiteral("FRAME_CLASS"));
+    _connectWatchedParameter(QStringLiteral("FRAME_TYPE"));
+    _connectWatchedParameter(QStringLiteral("MAG_SUPPORTED"));
+    _connectWatchedParameter(QStringLiteral("CAL_VOLATILE"));
+    _connectWatchedParameter(QStringLiteral("CAL_SCHEMA"));
+    _connectWatchedParameter(QStringLiteral("RC_ENABLE"));
+    _connectWatchedParameter(QStringLiteral("RC_UART"));
+    _connectWatchedParameter(QStringLiteral("RC_BAUD"));
+    _evaluate();
+}
+
+void VEGACapabilityModel::_onLinkStateChanged()
+{
+    if (!_vehicle) {
+        return;
+    }
+
+    VehicleLinkManager* const linkMgr = _vehicle->vehicleLinkManager();
+    const bool hasLink = linkMgr && !linkMgr->primaryLink().expired();
+    const bool commLost = linkMgr && linkMgr->communicationLost();
+    if (!hasLink || commLost) {
+        _sysStatusReceived = false;
+        _sysStatusVoltageValid = false;
+        _sysStatusVoltageV = 0.0;
+        _sysStatusCurrentKnown = false;
+        _sysStatusPercentKnown = false;
+        _heartbeatReceived = false;
+        _heartbeatSystemStatus = 0;
+        _sysHlthValid = false;
+        _sysHlthCode = -1;
+        _rcChannelsReceived = false;
+    }
+
+    _evaluate();
 }
 
 void VEGACapabilityModel::_connectWatchedParameter(const QString& name)
@@ -218,6 +287,23 @@ int VEGACapabilityModel::_confirmedParamInt(const QString& name, int fallback) c
     return it->toInt();
 }
 
+int VEGACapabilityModel::_readWatchedParamInt(const QString& name, int fallback) const
+{
+    if (_hasConfirmedParam(name)) {
+        return _confirmedParamInt(name, fallback);
+    }
+
+    ParameterManager* const paramMgr = _vehicle ? _vehicle->parameterManager() : nullptr;
+    if (paramMgr && paramMgr->parameterExists(ParameterManager::defaultComponentId, name)) {
+        Fact* const fact = paramMgr->getParameter(ParameterManager::defaultComponentId, name);
+        if (fact && fact->rawValue().isValid()) {
+            return fact->rawValue().toInt();
+        }
+    }
+
+    return fallback;
+}
+
 void VEGACapabilityModel::_connectPrimaryBattery()
 {
     if (!_vehicle) {
@@ -269,23 +355,58 @@ void VEGACapabilityModel::_onRcChannelsRawChanged(const QVector<int>& channelVal
     _evaluate();
 }
 
-void VEGACapabilityModel::_onMavlinkMessageReceived(LinkInterface* link, const mavlink_message_t& message)
+void VEGACapabilityModel::_onMavlinkMessageReceived(const mavlink_message_t& message)
 {
-    Q_UNUSED(link);
     if (!_vehicle) {
         return;
     }
 
-    if (message.sysid != _vehicle->id() || message.compid != _vehicle->defaultComponentId()) {
+    if ((message.sysid != _vehicle->id()) || (message.compid != _vehicle->defaultComponentId())) {
         return;
     }
 
     if (message.msgid == MAVLINK_MSG_ID_SYS_STATUS) {
-        if (!_sysStatusReceived) {
-            _sysStatusReceived = true;
+        mavlink_sys_status_t sysStatus{};
+        mavlink_msg_sys_status_decode(&message, &sysStatus);
+
+        const bool nextVoltageValid = (sysStatus.voltage_battery != UINT16_MAX) && (sysStatus.voltage_battery >= 500U);
+        const double nextVoltageV = nextVoltageValid ? (static_cast<double>(sysStatus.voltage_battery) / 1000.0) : 0.0;
+        const bool nextCurrentKnown = (sysStatus.current_battery != -1);
+        const bool nextPercentKnown = (sysStatus.battery_remaining >= 0) && (sysStatus.battery_remaining <= 100);
+
+        const bool changed = !_sysStatusReceived || (_sysStatusVoltageValid != nextVoltageValid) ||
+                             (_sysStatusVoltageV != nextVoltageV) || (_sysStatusCurrentKnown != nextCurrentKnown) ||
+                             (_sysStatusPercentKnown != nextPercentKnown);
+
+        _sysStatusReceived = true;
+        _sysStatusVoltageValid = nextVoltageValid;
+        _sysStatusVoltageV = nextVoltageV;
+        _sysStatusCurrentKnown = nextCurrentKnown;
+        _sysStatusPercentKnown = nextPercentKnown;
+
+        if (changed) {
             _evaluate();
         }
-    } else if (message.msgid == MAVLINK_MSG_ID_RC_CHANNELS || message.msgid == MAVLINK_MSG_ID_RC_CHANNELS_RAW) {
+    } else if (message.msgid == MAVLINK_MSG_ID_HEARTBEAT) {
+        mavlink_heartbeat_t hb{};
+        mavlink_msg_heartbeat_decode(&message, &hb);
+        if (!_heartbeatReceived || (_heartbeatSystemStatus != hb.system_status)) {
+            _heartbeatReceived = true;
+            _heartbeatSystemStatus = hb.system_status;
+            _evaluate();
+        }
+    } else if (message.msgid == MAVLINK_MSG_ID_NAMED_VALUE_FLOAT) {
+        mavlink_named_value_float_t nvf{};
+        mavlink_msg_named_value_float_decode(&message, &nvf);
+        if (std::isfinite(nvf.value) && (extractCapNvfName(nvf.name, sizeof(nvf.name)) == QLatin1String("SYS_HLTH"))) {
+            const int code = static_cast<int>(std::lround(static_cast<double>(nvf.value)));
+            if (!_sysHlthValid || (_sysHlthCode != code)) {
+                _sysHlthValid = true;
+                _sysHlthCode = code;
+                _evaluate();
+            }
+        }
+    } else if ((message.msgid == MAVLINK_MSG_ID_RC_CHANNELS) || (message.msgid == MAVLINK_MSG_ID_RC_CHANNELS_RAW)) {
         if (!_rcChannelsReceived) {
             _rcChannelsReceived = true;
             _evaluate();
@@ -306,9 +427,10 @@ void VEGACapabilityModel::_evaluate()
         _frameParamState, _frameOperationalState, _frameClassValue, _frameClassLabel, _frameTypeValue, _frameTypeLabel,
         _frameDetail, _imuState, _imuDetail, _baroState, _baroDetail, _gnssState, _gnssDetail, _gnssFixLabel,
         _gnssSatelliteCount, _magState, _magDetail, _batteryState, _batteryDetail, _batteryVoltageKnown,
-        _batteryVoltageV, _batteryCurrentKnown, _batteryPercentKnown, _rcState, _rcDetail, _rcChannelCount,
-        _flightModesState, _flightModesDetail, _currentFlightModeLabel, _motorOutputState, _motorOutputDetail,
-        _armingState, _armingDetail, _missionState, _missionDetail, _tuningState, _tuningDetail);
+        _batteryVoltageV, _batteryCurrentKnown, _batteryPercentKnown, _rcState, _rcDetail, _rcTelemetryPortDetail,
+        _rcChannelCount, _flightModesState, _flightModesDetail, _currentFlightModeLabel, _motorOutputState,
+        _motorOutputDetail, _armingState, _armingDetail, _sysHealthState, _sysHealthDetail, _missionState,
+        _missionDetail, _tuningState, _tuningDetail);
     const auto prevSnapshot = oldTuple;
 
     // 1. Link & Connection
@@ -543,24 +665,29 @@ void VEGACapabilityModel::_evaluate()
         _magDetail = tr("Awaiting SYS_STATUS and MAG_SUPPORTED parameter");
     }
 
-    // 5. Power / Battery Telemetry
+    // 5. Power / Battery Telemetry (SYS_STATUS primary, BATTERY_STATUS fallback)
     _connectPrimaryBattery();
     _batteryVoltageKnown = false;
     _batteryVoltageV = 0.0;
-    _batteryCurrentKnown = false;
-    _batteryPercentKnown = false;
+    _batteryCurrentKnown = _sysStatusCurrentKnown;
+    _batteryPercentKnown = _sysStatusPercentKnown;
+
+    if (_sysStatusVoltageValid) {
+        _batteryVoltageKnown = true;
+        _batteryVoltageV = _sysStatusVoltageV;
+    }
 
     if (_watchedBattery) {
         const double v = _watchedBattery->voltage() ? _watchedBattery->voltage()->rawValue().toDouble() : qQNaN();
         const double c = _watchedBattery->current() ? _watchedBattery->current()->rawValue().toDouble() : qQNaN();
         const double pct =
             _watchedBattery->percentRemaining() ? _watchedBattery->percentRemaining()->rawValue().toDouble() : qQNaN();
-        if (qIsFinite(v) && v > 0.0) {
+        if (!_batteryVoltageKnown && qIsFinite(v) && (v >= 0.5)) {
             _batteryVoltageKnown = true;
             _batteryVoltageV = v;
         }
-        _batteryCurrentKnown = qIsFinite(c) && c >= 0.0;
-        _batteryPercentKnown = qIsFinite(pct) && pct >= 0.0;
+        _batteryCurrentKnown = _batteryCurrentKnown || (qIsFinite(c) && (c >= 0.0));
+        _batteryPercentKnown = _batteryPercentKnown || (qIsFinite(pct) && (pct >= 0.0) && (pct <= 100.0));
     }
 
     if (_batteryVoltageKnown) {
@@ -576,7 +703,7 @@ void VEGACapabilityModel::_evaluate()
         _batteryDetail = tr("Awaiting SYS_STATUS battery telemetry");
     }
 
-    // 6. RC Input
+    // 6. RC Input & Secondary MAVLink UART Port Clarity
     _rcChannelCount = _lastRcChannelCount;
     if (_rcChannelCount > 0) {
         _rcState = CapabilityState::Connected;
@@ -587,6 +714,19 @@ void VEGACapabilityModel::_evaluate()
     } else {
         _rcState = CapabilityState::Unknown;
         _rcDetail = tr("Awaiting RC_CHANNELS telemetry");
+    }
+
+    const int rcUart = _readWatchedParamInt(QStringLiteral("RC_UART"));
+    const int rcBaud = _readWatchedParamInt(QStringLiteral("RC_BAUD"));
+    const int rcEnable = _readWatchedParamInt(QStringLiteral("RC_ENABLE"));
+    if ((rcUart >= 0) && (rcBaud > 0) && (rcEnable >= 0)) {
+        _rcTelemetryPortDetail = tr("RC_UART=%1, RC_BAUD=%2, RC_ENABLE=%3 configures UART%1 as a secondary MAVLink "
+                                    "telemetry endpoint, not an RC receiver input")
+                                     .arg(rcUart)
+                                     .arg(rcBaud)
+                                     .arg(rcEnable);
+    } else {
+        _rcTelemetryPortDetail = tr("Awaiting RC_UART, RC_BAUD, and RC_ENABLE parameters (secondary MAVLink port)");
     }
 
     // 7. Flight Modes
@@ -609,13 +749,38 @@ void VEGACapabilityModel::_evaluate()
         _motorOutputDetail = tr("No motor outputs or PWM/ESC mixer path wired in current VEGA ARIES firmware");
     }
 
-    // 9. Safety / Arming
+    // 9. Safety / Arming & System Health
     if (_vehicle->readyToFlyAvailable()) {
         _armingState = CapabilityState::Available;
         _armingDetail = _vehicle->readyToFly() ? tr("Pre-arm checks passing") : tr("Pre-arm checks failing");
     } else {
         _armingState = CapabilityState::Unsupported;
         _armingDetail = tr("Arming state machine and pre-arm safety checks are unsupported (ARM_DISARM denied)");
+    }
+
+    const QString hbStatusLabel =
+        _heartbeatReceived ? capHeartbeatStatusToString(_heartbeatSystemStatus) : QStringLiteral("Unknown");
+    const bool hbCritical = _heartbeatReceived && ((_heartbeatSystemStatus == MAV_STATE_CRITICAL) ||
+                                                   (_heartbeatSystemStatus == MAV_STATE_EMERGENCY));
+    if (!hasLink || commLost || (!_heartbeatReceived && !_sysHlthValid)) {
+        _sysHealthState = CapabilityState::Unknown;
+        _sysHealthDetail = (!hasLink || commLost) ? tr("Link inactive; system health unknown")
+                                                  : tr("Awaiting HEARTBEAT system_status and SYS_HLTH telemetry");
+    } else if (_sysHlthValid) {
+        if ((_sysHlthCode >= 2) || hbCritical) {
+            _sysHealthState = CapabilityState::NotDetected;
+            _sysHealthDetail =
+                tr("System health Critical (HEARTBEAT %1, SYS_HLTH = %2)").arg(hbStatusLabel).arg(_sysHlthCode);
+        } else if (_sysHlthCode == 1) {
+            _sysHealthState = CapabilityState::NotYetVerified;
+            _sysHealthDetail = tr("System health Warning (HEARTBEAT %1, SYS_HLTH = 1)").arg(hbStatusLabel);
+        } else {
+            _sysHealthState = CapabilityState::Available;
+            _sysHealthDetail = tr("System health Normal (HEARTBEAT %1, SYS_HLTH = 0)").arg(hbStatusLabel);
+        }
+    } else {
+        _sysHealthState = hbCritical ? CapabilityState::NotDetected : CapabilityState::Connected;
+        _sysHealthDetail = tr("HEARTBEAT reports %1; awaiting SYS_HLTH metric").arg(hbStatusLabel);
     }
 
     // 10. Mission Support

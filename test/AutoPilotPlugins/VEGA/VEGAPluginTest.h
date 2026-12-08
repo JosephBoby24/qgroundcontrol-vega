@@ -20,4 +20,13 @@ private slots:
     void _testWireEncodingAndDecoding();
     void _testParameterReadLifecycleAndFaults();
     void _testParameterWriteValidationRejectionTimeoutAndReboot();
+    void _testVegaTelemetryAndBatteryFromSysStatus();
+    void _testVegaSensorParamsValidationAndRejection();
+    void _testVegaUnsupportedCommandsAndFaultStates();
+    void _testVegaFlightModesReadinessAndCapabilities();
+    void _testVegaDashboardTelemetryStalenessAndGnss();
+    void _testVegaReliabilityAndMissionProtocol();
+    void _testVegaSessionAnalytics();
+    void _testVegaDiagnosticsAndEventTimeline();
+    void _testVegaTelemetryLogAnalysis();
 };

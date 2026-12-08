@@ -6,6 +6,7 @@ import QGroundControl.Controls
 
 VEGAPageShell {
     id: root
+    objectName: "vegaTuning_root"
 
     property var activeVehicle: null
     property var capabilities: null
@@ -15,29 +16,156 @@ VEGAPageShell {
     VEGAPageHeader {
         Layout.fillWidth: true
         title: qsTr("Tuning")
-        description: qsTr("Placeholder foundation for future PID and flight-control loop tuning.")
+        description: qsTr("Basic gains, AutoTune and in-flight tuning.")
         capabilityState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        title: qsTr("Tuning Parameters Not Yet Exposed")
-        message: qsTr("Supported PID, rate, and attitude tuning parameters will be exposed here in a later implementation phase once the firmware flight-control loop is integrated and verified.")
-        accentColor: VEGATheme.muted
-        backgroundColor: VEGATheme.mutedSubtle
+        title: qsTr("Tuning parameters are not exposed by firmware")
+        message: qsTr("No PID, rate or attitude tuning parameters exist in the current firmware. Sliders and AutoTune controls below are read-only placeholders and never write to the vehicle.")
+        accentColor: VEGATheme.warning
     }
 
     VEGACard {
         Layout.fillWidth: true
-        title: qsTr("Control Loop Tuning Status")
+        title: qsTr("Basic Tuning")
         showBadge: true
         badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
 
+        Repeater {
+            model: [
+                { label: qsTr("Roll sensitivity"), value: qsTr("Not available") },
+                { label: qsTr("Pitch sensitivity"), value: qsTr("Not available") },
+                { label: qsTr("Yaw sensitivity"), value: qsTr("Not available") },
+                { label: qsTr("Throttle response"), value: qsTr("Not available") }
+            ]
+
+            RowLayout {
+                id: tuningRow
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
+
+                QGCLabel {
+                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    text: tuningRow.modelData.label
+                    color: VEGATheme.textSecondary
+                    font.pointSize: ScreenTools.defaultFontPointSize
+                }
+
+                QGCSlider {
+                    Layout.fillWidth: true
+                    from: 0
+                    to: 100
+                    value: 50
+                    enabled: false
+                }
+
+                QGCLabel {
+                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
+                    text: tuningRow.modelData.value
+                    color: VEGATheme.muted
+                    font.pointSize: ScreenTools.smallFontPointSize
+                    horizontalAlignment: Text.AlignRight
+                }
+            }
+        }
+
         VEGAKeyValueRow {
-            label: qsTr("PID / Rate Tuning Parameters")
+            label: qsTr("Control loop tuning")
             detail: root._hasCaps ? root.capabilities.tuningDetail : ""
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
+        }
+    }
+
+    VEGACard {
+        Layout.fillWidth: true
+        title: qsTr("AutoTune")
+        showBadge: true
+        badgeState: VEGACapabilityModel.Unsupported
+
+        QGCLabel {
+            Layout.fillWidth: true
+            text: qsTr("AutoTune requires a closed-loop flight controller and a verified actuator path. Neither is available on the current VEGA ARIES firmware.")
+            color: VEGATheme.textSecondary
+            font.pointSize: ScreenTools.defaultFontPointSize
+            wrapMode: Text.WordWrap
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: ScreenTools.defaultFontPixelWidth
+
+            QGCButton {
+                text: qsTr("Start AutoTune")
+                enabled: false
+            }
+
+            QGCButton {
+                text: qsTr("Save AutoTune Results")
+                enabled: false
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+    }
+
+    VEGACard {
+        Layout.fillWidth: true
+        title: qsTr("In-Flight Tuning")
+        showBadge: true
+        badgeState: VEGACapabilityModel.Unsupported
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: ScreenTools.defaultFontPixelWidth
+
+            QGCLabel {
+                Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                text: qsTr("Tuning channel")
+                color: VEGATheme.textSecondary
+            }
+
+            QGCComboBox {
+                Layout.fillWidth: true
+                enabled: false
+                model: [ qsTr("Unsupported") ]
+                currentIndex: 0
+            }
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 3
+            columnSpacing: ScreenTools.defaultFontPixelWidth * 2
+
+            QGCCheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Roll")
+                enabled: false
+            }
+
+            QGCCheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Pitch")
+                enabled: false
+            }
+
+            QGCCheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Yaw")
+                enabled: false
+            }
+        }
+
+        QGCLabel {
+            Layout.fillWidth: true
+            text: qsTr("In-flight tuning is unavailable because the firmware does not implement a tunable control loop or RC transmitter input.")
+            color: VEGATheme.muted
+            font.pointSize: ScreenTools.smallFontPointSize
+            wrapMode: Text.WordWrap
         }
     }
 }

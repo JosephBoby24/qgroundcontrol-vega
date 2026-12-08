@@ -45,6 +45,10 @@ public:
 
     bool MAV_CMD_DO_SET_MODE_is_supported() const override { return false; }
 
+    bool supportsArming(const Vehicle* vehicle) const override;
+    bool supportsSetHome(const Vehicle* vehicle) const override;
+    bool supportsMissionUpload(const Vehicle* vehicle) const override;
+
 protected:
     QString _internalParameterMetaDataFile(const Vehicle* vehicle) const override;
 

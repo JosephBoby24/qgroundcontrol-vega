@@ -9,6 +9,9 @@ VehicleSupports::VehicleSupports(Vehicle *vehicle)
 {
     connect(_vehicle, &Vehicle::firmwareTypeChanged, this, &VehicleSupports::terrainFrameChanged);
     connect(_vehicle, &Vehicle::firmwareTypeChanged, this, &VehicleSupports::vtolMulticopterTakeoffChanged);
+    connect(_vehicle, &Vehicle::firmwareTypeChanged, this, &VehicleSupports::armingChanged);
+    connect(_vehicle, &Vehicle::firmwareTypeChanged, this, &VehicleSupports::setHomeChanged);
+    connect(_vehicle, &Vehicle::firmwareTypeChanged, this, &VehicleSupports::missionUploadChanged);
     connect(_vehicle, &Vehicle::vehicleTypeChanged, this, &VehicleSupports::vtolMulticopterTakeoffChanged);
 }
 
@@ -92,4 +95,19 @@ bool VehicleSupports::changeHeading() const
 bool VehicleSupports::vtolMulticopterTakeoff() const
 {
     return _vehicle->firmwarePlugin()->isCapable(_vehicle, FirmwarePlugin::VTOLMulticopterTakeoffCapability);
+}
+
+bool VehicleSupports::arming() const
+{
+    return _vehicle->firmwarePlugin()->supportsArming(_vehicle);
+}
+
+bool VehicleSupports::setHome() const
+{
+    return _vehicle->firmwarePlugin()->supportsSetHome(_vehicle);
+}
+
+bool VehicleSupports::missionUpload() const
+{
+    return _vehicle->firmwarePlugin()->supportsMissionUpload(_vehicle);
 }

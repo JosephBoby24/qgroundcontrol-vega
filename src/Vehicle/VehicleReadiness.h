@@ -107,6 +107,7 @@ private:
     struct Inputs
     {
         bool armed = false;
+        bool armingSupported = true;
         bool checklistBlocksArming = false;
         bool initialConnectComplete = false;
         bool healthReportWaitExpired = false;         ///< Stop waiting for a health report which has not arrived

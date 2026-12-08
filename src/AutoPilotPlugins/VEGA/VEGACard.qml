@@ -3,6 +3,7 @@ import QtQuick.Layouts
 
 import QGroundControl.Controls
 
+/// Flat QGC setup panel: rectangular body, grey header bar, subtle separator.
 Rectangle {
     id: root
 
@@ -15,65 +16,78 @@ Rectangle {
 
     default property alias content: bodyColumn.data
 
-    implicitHeight: outerColumn.implicitHeight + ScreenTools.defaultFontPixelHeight * 2
-    color: elevated ? VEGATheme.bgElevated : VEGATheme.bgSecondary
+    readonly property real _margins: ScreenTools.defaultFontPixelHeight * 0.55
+
+    implicitHeight: contentColumn.implicitHeight
+    color: VEGATheme.bgSecondary
     border.width: 1
     border.color: VEGATheme.borderSubtle
-    radius: ScreenTools.defaultBorderRadius * 1.5
+    radius: 0
 
     ColumnLayout {
-        id: outerColumn
-        anchors.fill: parent
-        anchors.margins: ScreenTools.defaultFontPixelHeight
-        spacing: ScreenTools.defaultFontPixelHeight * 0.75
+        id: contentColumn
+        width: parent.width
+        spacing: 0
 
-        RowLayout {
+        Rectangle {
+            id: headerBar
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            implicitHeight: headerRow.implicitHeight + root._margins * 1.2
+            color: VEGATheme.bgElevated
             visible: root.title !== "" || root.showBadge
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.15
+            RowLayout {
+                id: headerRow
+                anchors.fill: parent
+                anchors.leftMargin: root._margins
+                anchors.rightMargin: root._margins
+                spacing: ScreenTools.defaultFontPixelWidth
 
-                QGCLabel {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: root.title
-                    color: VEGATheme.textPrimary
-                    font.pointSize: ScreenTools.mediumFontPointSize
-                    font.bold: true
-                    wrapMode: Text.WordWrap
-                    visible: root.title !== ""
+                    spacing: 0
+
+                    QGCLabel {
+                        Layout.fillWidth: true
+                        text: root.title
+                        color: VEGATheme.textPrimary
+                        font.pointSize: ScreenTools.defaultFontPointSize
+                        font.bold: true
+                        elide: Text.ElideRight
+                        visible: root.title !== ""
+                    }
+
+                    QGCLabel {
+                        Layout.fillWidth: true
+                        text: root.subtitle
+                        color: VEGATheme.textSecondary
+                        font.pointSize: ScreenTools.smallFontPointSize
+                        elide: Text.ElideRight
+                        visible: root.subtitle !== ""
+                    }
                 }
 
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: root.subtitle
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
-                    visible: root.subtitle !== ""
+                VEGAStatusBadge {
+                    Layout.alignment: Qt.AlignVCenter
+                    capabilityState: root.badgeState
+                    labelOverride: root.badgeLabel
+                    visible: root.showBadge
                 }
-            }
-
-            VEGAStatusBadge {
-                capabilityState: root.badgeState
-                labelOverride: root.badgeLabel
-                visible: root.showBadge
             }
         }
 
         Rectangle {
             Layout.fillWidth: true
-            height: 1
+            implicitHeight: 1
             color: VEGATheme.borderSubtle
-            visible: root.title !== "" || root.showBadge
+            visible: headerBar.visible
         }
 
         ColumnLayout {
             id: bodyColumn
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelHeight * 0.5
+            Layout.margins: root._margins
+            spacing: ScreenTools.defaultFontPixelHeight * 0.4
         }
     }
 }

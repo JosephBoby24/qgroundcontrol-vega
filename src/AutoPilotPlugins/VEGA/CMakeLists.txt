@@ -10,8 +10,16 @@ target_sources(
         VEGAAutoPilotPlugin.h
         VEGACapabilityModel.cc
         VEGACapabilityModel.h
+        VEGADiagnosticsModel.cc
+        VEGADiagnosticsModel.h
         VEGAParameterController.cc
         VEGAParameterController.h
+        VEGASessionAnalytics.cc
+        VEGASessionAnalytics.h
+        VEGATelemetryLogAnalyzer.cc
+        VEGATelemetryLogAnalyzer.h
+        VEGATelemetryModel.cc
+        VEGATelemetryModel.h
         VEGAVehicleComponent.cc
         VEGAVehicleComponent.h
 )
@@ -34,12 +42,15 @@ qt_add_qml_module(
     QML_FILES
         VEGACard.qml
         VEGAFirmwarePage.qml
+        VEGAFlightIntelligencePage.qml
         VEGAFlightModesPage.qml
+        VEGAFlightOpsPage.qml
         VEGAFramePage.qml
         VEGAKeyValueRow.qml
         VEGAMotorsPage.qml
         VEGAPageHeader.qml
         VEGAPageShell.qml
+        VEGAParamRowEditor.qml
         VEGAParametersPage.qml
         VEGAPhaseNoticeBanner.qml
         VEGAPowerPage.qml

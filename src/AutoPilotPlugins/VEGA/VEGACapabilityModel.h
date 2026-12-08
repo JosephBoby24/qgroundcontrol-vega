@@ -11,7 +11,6 @@
 
 class BatteryFactGroup;
 class Fact;
-class LinkInterface;
 class Vehicle;
 
 /// Centralized, evidence-based capability and subsystem status model for VEGA ARIES vehicles.
@@ -22,7 +21,6 @@ class VEGACapabilityModel : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("Fact.h")
-    Q_MOC_INCLUDE("LinkInterface.h")
 
     // Identity & Link
     Q_PROPERTY(CapabilityState connectionState READ connectionState NOTIFY capabilitiesChanged)
@@ -68,9 +66,10 @@ class VEGACapabilityModel : public QObject
     Q_PROPERTY(bool batteryCurrentKnown READ batteryCurrentKnown NOTIFY capabilitiesChanged)
     Q_PROPERTY(bool batteryPercentKnown READ batteryPercentKnown NOTIFY capabilitiesChanged)
 
-    // RC, Modes, Actuators, Safety, Mission, Tuning
+    // RC, Modes, Actuators, Safety, Mission, Tuning, Health
     Q_PROPERTY(CapabilityState rcState READ rcState NOTIFY capabilitiesChanged)
     Q_PROPERTY(QString rcDetail READ rcDetail NOTIFY capabilitiesChanged)
+    Q_PROPERTY(QString rcTelemetryPortDetail READ rcTelemetryPortDetail NOTIFY capabilitiesChanged)
     Q_PROPERTY(int rcChannelCount READ rcChannelCount NOTIFY capabilitiesChanged)
     Q_PROPERTY(CapabilityState flightModesState READ flightModesState NOTIFY capabilitiesChanged)
     Q_PROPERTY(QString flightModesDetail READ flightModesDetail NOTIFY capabilitiesChanged)
@@ -79,6 +78,8 @@ class VEGACapabilityModel : public QObject
     Q_PROPERTY(QString motorOutputDetail READ motorOutputDetail NOTIFY capabilitiesChanged)
     Q_PROPERTY(CapabilityState armingState READ armingState NOTIFY capabilitiesChanged)
     Q_PROPERTY(QString armingDetail READ armingDetail NOTIFY capabilitiesChanged)
+    Q_PROPERTY(CapabilityState sysHealthState READ sysHealthState NOTIFY capabilitiesChanged)
+    Q_PROPERTY(QString sysHealthDetail READ sysHealthDetail NOTIFY capabilitiesChanged)
     Q_PROPERTY(CapabilityState missionState READ missionState NOTIFY capabilitiesChanged)
     Q_PROPERTY(QString missionDetail READ missionDetail NOTIFY capabilitiesChanged)
     Q_PROPERTY(CapabilityState tuningState READ tuningState NOTIFY capabilitiesChanged)
@@ -175,6 +176,8 @@ public:
 
     QString rcDetail() const { return _rcDetail; }
 
+    QString rcTelemetryPortDetail() const { return _rcTelemetryPortDetail; }
+
     int rcChannelCount() const { return _rcChannelCount; }
 
     CapabilityState flightModesState() const { return _flightModesState; }
@@ -191,6 +194,10 @@ public:
 
     QString armingDetail() const { return _armingDetail; }
 
+    CapabilityState sysHealthState() const { return _sysHealthState; }
+
+    QString sysHealthDetail() const { return _sysHealthDetail; }
+
     CapabilityState missionState() const { return _missionState; }
 
     QString missionDetail() const { return _missionDetail; }
@@ -206,7 +213,9 @@ signals:
     void capabilitiesChanged();
 
 private slots:
-    void _onMavlinkMessageReceived(LinkInterface* link, const mavlink_message_t& message);
+    void _onMavlinkMessageReceived(const mavlink_message_t& message);
+    void _onLinkStateChanged();
+    void _onParametersReadyChanged(bool ready);
     void _onRcChannelsRawChanged(const QVector<int>& channelValues);
     void _onFactAdded(int componentId, Fact* fact);
     void _onWatchedFactVehicleUpdated(const QVariant& confirmedValue);
@@ -218,6 +227,7 @@ private:
     void _recordWatchedFact(Fact* fact, bool updateConfirmed);
     [[nodiscard]] bool _hasConfirmedParam(const QString& name) const;
     [[nodiscard]] int _confirmedParamInt(const QString& name, int fallback = -1) const;
+    [[nodiscard]] int _readWatchedParamInt(const QString& name, int fallback = -1) const;
     void _connectPrimaryBattery();
     void _evaluate();
 
@@ -226,6 +236,14 @@ private:
     QHash<QString, QVariant> _confirmedWatchedParams;
 
     bool _sysStatusReceived = false;
+    bool _sysStatusVoltageValid = false;
+    double _sysStatusVoltageV = 0.0;
+    bool _sysStatusCurrentKnown = false;
+    bool _sysStatusPercentKnown = false;
+    bool _heartbeatReceived = false;
+    uint8_t _heartbeatSystemStatus = 0;
+    bool _sysHlthValid = false;
+    int _sysHlthCode = -1;
     bool _rcChannelsReceived = false;
     int _lastRcChannelCount = 0;
 
@@ -269,6 +287,7 @@ private:
 
     CapabilityState _rcState = CapabilityState::Unknown;
     QString _rcDetail;
+    QString _rcTelemetryPortDetail;
     int _rcChannelCount = 0;
     CapabilityState _flightModesState = CapabilityState::Unsupported;
     QString _flightModesDetail;
@@ -277,6 +296,8 @@ private:
     QString _motorOutputDetail;
     CapabilityState _armingState = CapabilityState::Unsupported;
     QString _armingDetail;
+    CapabilityState _sysHealthState = CapabilityState::Unknown;
+    QString _sysHealthDetail;
     CapabilityState _missionState = CapabilityState::Unknown;
     QString _missionDetail;
     CapabilityState _tuningState = CapabilityState::Unsupported;

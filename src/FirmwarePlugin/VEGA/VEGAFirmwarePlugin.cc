@@ -74,16 +74,38 @@ QStringList VEGAFirmwarePlugin::flightModes(Vehicle* vehicle) const
 
 QString VEGAFirmwarePlugin::flightMode(uint8_t base_mode, uint32_t custom_mode) const
 {
+    if (base_mode & MAV_MODE_FLAG_SAFETY_ARMED) {
+        return tr("Armed");
+    }
+
+    if ((base_mode == 0U) && (custom_mode == 0U)) {
+        return tr("PreFlight");
+    }
+
     const QString baseName = FirmwarePlugin::flightMode(base_mode, custom_mode);
     if (!baseName.isEmpty()) {
         return baseName;
     }
 
-    if (base_mode & MAV_MODE_FLAG_SAFETY_ARMED) {
-        return tr("Armed");
-    }
+    return tr("PreFlight");
+}
 
-    return tr("Unknown");
+bool VEGAFirmwarePlugin::supportsArming(const Vehicle* vehicle) const
+{
+    Q_UNUSED(vehicle);
+    return false;
+}
+
+bool VEGAFirmwarePlugin::supportsSetHome(const Vehicle* vehicle) const
+{
+    Q_UNUSED(vehicle);
+    return false;
+}
+
+bool VEGAFirmwarePlugin::supportsMissionUpload(const Vehicle* vehicle) const
+{
+    Q_UNUSED(vehicle);
+    return false;
 }
 
 QString VEGAFirmwarePlugin::_internalParameterMetaDataFile(const Vehicle* vehicle) const

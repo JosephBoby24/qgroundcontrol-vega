@@ -191,6 +191,15 @@ Item {
             }
 
             QGCLabel {
+                Layout.maximumWidth:    ScreenTools.defaultFontPixelWidth * 28
+                text:                   qsTr("Selectable flight modes are unsupported by %1 (%2 read-only).")
+                                            .arg(activeVehicle ? activeVehicle.firmwareTypeString : qsTr("this firmware"))
+                                            .arg(activeVehicle ? activeVehicle.flightMode : qsTr("Unknown"))
+                wrapMode:               Text.WordWrap
+                visible:                !activeVehicle || !activeVehicle.flightModeSetAvailable || activeVehicle.flightModes.length === 0
+            }
+
+            QGCLabel {
                 id:                     hiddenModesLabel
                 text:                   qsTr("Some Modes Hidden")
                 Layout.fillWidth:       true

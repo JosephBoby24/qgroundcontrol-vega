@@ -1,4 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl
@@ -10,121 +13,133 @@ VEGAPageShell {
 
     property var activeVehicle: null
     property var capabilities: null
+    property var telemetry: null
     property var parameterController: null
 
-    readonly property var _controller: parameterController
-                                         ? parameterController
-                                         : (activeVehicle && activeVehicle.autopilotPlugin
-                                                ? activeVehicle.autopilotPlugin.parameterController
+    readonly property var _controller: root.parameterController
+                                         ? root.parameterController
+                                         : (root.activeVehicle && root.activeVehicle.autopilotPlugin
+                                                ? root.activeVehicle.autopilotPlugin.parameterController
                                                 : null)
-    readonly property var _frameClassEntry: _controller ? _controller.entryForName("FRAME_CLASS") : null
-    readonly property var _frameTypeEntry: _controller ? _controller.entryForName("FRAME_TYPE") : null
-    readonly property bool _hasCaps: capabilities !== null
-    readonly property bool _paramsConfirmed: _hasCaps && capabilities.frameParamState === VEGACapabilityModel.Available
+    readonly property var _frameClassEntry: root._controller ? root._controller.entryForName("FRAME_CLASS") : null
+    readonly property var _frameTypeEntry: root._controller ? root._controller.entryForName("FRAME_TYPE") : null
+    readonly property bool _hasCaps: root.capabilities !== null
+    readonly property bool _hasTelemetry: root.telemetry !== null
+    readonly property bool _paramsConfirmed: root._hasCaps &&
+                                             root.capabilities.frameParamState === VEGACapabilityModel.Available
 
-    readonly property int _confirmedType: _frameTypeEntry && _frameTypeEntry.presentOnVehicle
-                                              ? _frameTypeEntry.confirmedValue
-                                              : (_paramsConfirmed ? capabilities.frameTypeValue : -1)
-    readonly property int _draftType: _frameTypeEntry
-                                          ? Number(_frameTypeEntry.draftText)
-                                          : _confirmedType
+    readonly property int _confirmedType: root._frameTypeEntry && root._frameTypeEntry.presentOnVehicle
+                                              ? root._frameTypeEntry.confirmedValue
+                                              : (root._paramsConfirmed ? root.capabilities.frameTypeValue : -1)
+    readonly property int _draftType: root._frameTypeEntry
+                                          ? Number(root._frameTypeEntry.draftText)
+                                          : root._confirmedType
+    readonly property bool _canEditFrame: root._controller !== null &&
+                                          root._frameTypeEntry !== null &&
+                                          root._frameTypeEntry.presentOnVehicle &&
+                                          !root._controller.writeInProgress
 
     VEGAPageHeader {
         Layout.fillWidth: true
-        title: qsTr("Frame Configuration")
-        description: qsTr("Configures VEGA ARIES FRAME_CLASS and FRAME_TYPE parameters in active firmware RAM.")
+        title: qsTr("Frame")
+        description: qsTr("Configure the Quad frame geometry in active firmware RAM.")
         capabilityState: root._hasCaps ? root.capabilities.frameParamState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaFrame_ramBanner"
         Layout.fillWidth: true
-        title: qsTr("RAM-Only Frame Configuration — No Motor Mixer / Flash Persistence")
-        message: qsTr("VEGA ARIES currently accepts Quad (1) with Plus (0) or X (1) in volatile RAM only; frame settings reset to defaults on reboot. Motor output and operational mixer capabilities are not implemented yet.")
+        title: qsTr("RAM-only frame configuration")
+        message: qsTr("VEGA ARIES accepts Quad (1) with Plus (0) or X (1). Settings reset on reboot. Motor output and flash persistence are not implemented.")
         accentColor: VEGATheme.warning
-        backgroundColor: VEGATheme.warningSubtle
     }
 
-    VEGACard {
+    GridLayout {
         Layout.fillWidth: true
-        title: qsTr("Confirmed Active Frame State")
-        showBadge: true
-        badgeState: root._hasCaps ? root.capabilities.frameParamState : VEGACapabilityModel.Unknown
+        columns: root.width >= ScreenTools.defaultFontPixelWidth * 88 ? 2 : 1
+        columnSpacing: ScreenTools.defaultFontPixelWidth
+        rowSpacing: ScreenTools.defaultFontPixelHeight * 0.5
 
-        RowLayout {
+        VEGACard {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth * 2
+            Layout.alignment: Qt.AlignTop
+            title: qsTr("Frame Geometry")
+            showBadge: true
+            badgeState: root._hasCaps ? root.capabilities.frameParamState : VEGACapabilityModel.Unknown
 
-            Rectangle {
-                Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 7
-                Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 7
-                color: VEGATheme.bgElevated
-                border.width: 1
-                border.color: VEGATheme.borderSubtle
-                radius: ScreenTools.defaultBorderRadius
-                visible: root._paramsConfirmed && (root._confirmedType === 0 || root._confirmedType === 1)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
 
-                QGCColoredImage {
-                    objectName: "vegaFrame_airframeSvg"
-                    anchors.centerIn: parent
-                    width: parent.width * 0.72
-                    height: width
-                    color: VEGATheme.accentCyan
-                    fillMode: Image.PreserveAspectFit
-                    source: root._confirmedType === 0
-                                ? "/qmlimages/Airframe/QuadRotorPlus.svg"
-                                : "/qmlimages/Airframe/QuadRotorX.svg"
+                QGCLabel {
+                    text: qsTr("Frame type")
+                    font.pointSize: ScreenTools.defaultFontPointSize
+                }
+
+                QGCComboBox {
+                    objectName: "vegaFrame_typeCombo"
+                    Layout.fillWidth: true
+                    enabled: root._canEditFrame
+                    model: [ qsTr("Quad X (1)"), qsTr("Quad Plus (0)") ]
+                    currentIndex: root._draftType === 1 ? 0 : (root._draftType === 0 ? 1 : -1)
+                    onActivated: function(index) {
+                        if (root._controller && index >= 0) {
+                            root._controller.setDraftText("FRAME_TYPE", index === 0 ? "1" : "0")
+                        }
+                    }
                 }
             }
 
-            ColumnLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.5
+                columns: 2
+                columnSpacing: ScreenTools.defaultFontPixelWidth
+                rowSpacing: ScreenTools.defaultFontPixelHeight * 0.35
 
-                VEGAKeyValueRow {
-                    label: qsTr("FRAME_CLASS (Confirmed)")
-                    value: root._hasCaps ? root.capabilities.frameClassLabel : qsTr("Unknown")
-                    detail: qsTr("Firmware currently permits Quad (1) only; non-Quad values are rejected.")
-                }
+                Button {
+                    id: plusButton
+                    objectName: "vegaFrame_selectPlus"
+                    Layout.fillWidth: true
+                    padding: ScreenTools.defaultFontPixelHeight * 0.55
+                    hoverEnabled: !ScreenTools.isMobile
+                    enabled: root._canEditFrame
 
-                VEGAKeyValueRow {
-                    label: qsTr("FRAME_TYPE (Confirmed)")
-                    value: root._hasCaps ? root.capabilities.frameTypeLabel : qsTr("Unknown")
-                    detail: qsTr("Updates only after firmware confirms PARAM_VALUE.")
-                }
+                    readonly property bool selected: root._draftType === 0
 
-                VEGAKeyValueRow {
-                    label: qsTr("Operational Mixer / Motor Path")
-                    detail: root._hasCaps ? root.capabilities.frameDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.frameOperationalState : VEGACapabilityModel.Unknown
-                }
-            }
-        }
-    }
+                    background: Rectangle {
+                        color: plusButton.selected ? VEGATheme.selection : VEGATheme.bgElevated
+                        border.width: 1
+                        border.color: plusButton.selected ? VEGATheme.selection : VEGATheme.borderSubtle
+                        radius: 0
+                    }
 
-    VEGACard {
-        Layout.fillWidth: true
-        title: qsTr("Select Quadrotor Geometry (FRAME_TYPE)")
-        showBadge: false
+                    contentItem: ColumnLayout {
+                        spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth * 1.5
+                        QGCColoredImage {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 4
+                            Layout.preferredHeight: Layout.preferredWidth
+                            source: "/qmlimages/Airframe/QuadRotorPlus.svg"
+                            color: plusButton.selected ? VEGATheme.selectionText : VEGATheme.textSecondary
+                            fillMode: Image.PreserveAspectFit
+                        }
 
-            // Plus (0) Card
-            Rectangle {
-                objectName: "vegaFrame_selectPlus"
-                Layout.fillWidth: true
-                implicitHeight: plusColumn.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.5
-                color: root._draftType === 0 ? VEGATheme.accentSubtle : VEGATheme.bgElevated
-                border.width: root._draftType === 0 ? 2 : 1
-                border.color: root._draftType === 0 ? VEGATheme.accentCyan : VEGATheme.borderSubtle
-                radius: ScreenTools.defaultBorderRadius * 1.25
+                        QGCLabel {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Quad Plus (0)")
+                            color: plusButton.selected ? VEGATheme.selectionText : VEGATheme.textPrimary
+                            font.bold: plusButton.selected
+                        }
 
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root._controller !== null && !root._controller.writeInProgress
+                        QGCLabel {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: root._confirmedType === 0 ? qsTr("Active in RAM") : qsTr("Select")
+                            color: plusButton.selected ? VEGATheme.selectionText : VEGATheme.textSecondary
+                            font.pointSize: ScreenTools.smallFontPointSize
+                        }
+                    }
+
                     onClicked: {
                         if (root._controller) {
                             root._controller.setDraftText("FRAME_TYPE", "0")
@@ -132,100 +147,264 @@ VEGAPageShell {
                     }
                 }
 
-                ColumnLayout {
-                    id: plusColumn
-                    anchors.centerIn: parent
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.4
+                Button {
+                    id: xButton
+                    objectName: "vegaFrame_selectX"
+                    Layout.fillWidth: true
+                    padding: ScreenTools.defaultFontPixelHeight * 0.55
+                    hoverEnabled: !ScreenTools.isMobile
+                    enabled: root._canEditFrame
 
-                    QGCColoredImage {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 4.5
-                        Layout.preferredHeight: Layout.preferredWidth
-                        source: "/qmlimages/Airframe/QuadRotorPlus.svg"
-                        color: root._draftType === 0 ? VEGATheme.accentCyan : VEGATheme.textSecondary
-                        fillMode: Image.PreserveAspectFit
+                    readonly property bool selected: root._draftType === 1
+
+                    background: Rectangle {
+                        color: xButton.selected ? VEGATheme.selection : VEGATheme.bgElevated
+                        border.width: 1
+                        border.color: xButton.selected ? VEGATheme.selection : VEGATheme.borderSubtle
+                        radius: 0
                     }
 
-                    QGCLabel {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: qsTr("Quad Plus (0)")
-                        color: VEGATheme.textPrimary
-                        font.bold: true
+                    contentItem: ColumnLayout {
+                        spacing: ScreenTools.defaultFontPixelHeight * 0.25
+
+                        QGCColoredImage {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 4
+                            Layout.preferredHeight: Layout.preferredWidth
+                            source: "/qmlimages/Airframe/QuadRotorX.svg"
+                            color: xButton.selected ? VEGATheme.selectionText : VEGATheme.textSecondary
+                            fillMode: Image.PreserveAspectFit
+                        }
+
+                        QGCLabel {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Quad X (1)")
+                            color: xButton.selected ? VEGATheme.selectionText : VEGATheme.textPrimary
+                            font.bold: xButton.selected
+                        }
+
+                        QGCLabel {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: root._confirmedType === 1 ? qsTr("Active in RAM") : qsTr("Select")
+                            color: xButton.selected ? VEGATheme.selectionText : VEGATheme.textSecondary
+                            font.pointSize: ScreenTools.smallFontPointSize
+                        }
                     }
 
-                    QGCLabel {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root._confirmedType === 0 ? qsTr("Active in RAM") : qsTr("Draft / Option")
-                        color: root._confirmedType === 0 ? VEGATheme.success : VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-                }
-            }
-
-            // X (1) Card
-            Rectangle {
-                objectName: "vegaFrame_selectX"
-                Layout.fillWidth: true
-                implicitHeight: xColumn.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.5
-                color: root._draftType === 1 ? VEGATheme.accentSubtle : VEGATheme.bgElevated
-                border.width: root._draftType === 1 ? 2 : 1
-                border.color: root._draftType === 1 ? VEGATheme.accentCyan : VEGATheme.borderSubtle
-                radius: ScreenTools.defaultBorderRadius * 1.25
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root._controller !== null && !root._controller.writeInProgress
                     onClicked: {
                         if (root._controller) {
                             root._controller.setDraftText("FRAME_TYPE", "1")
                         }
                     }
                 }
+            }
 
-                ColumnLayout {
-                    id: xColumn
-                    anchors.centerIn: parent
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.4
+            QGCLabel {
+                objectName: "vegaFrame_statusMessage"
+                Layout.fillWidth: true
+                visible: root._frameTypeEntry !== null && root._frameTypeEntry.statusMessage !== ""
+                text: root._frameTypeEntry ? root._frameTypeEntry.statusMessage : ""
+                color: (root._frameTypeEntry &&
+                        (root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteRejected ||
+                         root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
+                         root._frameTypeEntry.writeState === VEGAParameterController.WriteState.ConnectionLost))
+                           ? VEGATheme.error
+                           : VEGATheme.textPrimary
+                font.pointSize: ScreenTools.defaultFontPointSize
+                wrapMode: Text.WordWrap
+            }
 
-                    QGCColoredImage {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 4.5
-                        Layout.preferredHeight: Layout.preferredWidth
-                        source: "/qmlimages/Airframe/QuadRotorX.svg"
-                        color: root._draftType === 1 ? VEGATheme.accentCyan : VEGATheme.textSecondary
-                        fillMode: Image.PreserveAspectFit
-                    }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
 
-                    QGCLabel {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: qsTr("Quad X (1)")
-                        color: VEGATheme.textPrimary
-                        font.bold: true
-                    }
-
-                    QGCLabel {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root._confirmedType === 1 ? qsTr("Active in RAM") : qsTr("Draft / Option")
-                        color: root._confirmedType === 1 ? VEGATheme.success : VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.smallFontPointSize
+                QGCButton {
+                    objectName: "vegaFrame_applyButton"
+                    text: qsTr("Apply Frame to RAM")
+                    primary: true
+                    enabled: root._controller !== null &&
+                             root._frameTypeEntry !== null &&
+                             root._frameTypeEntry.presentOnVehicle &&
+                             root._frameTypeEntry.dirty &&
+                             root._frameTypeEntry.draftValid &&
+                             !root._controller.writeInProgress
+                    onClicked: {
+                        if (root._controller) {
+                            root._controller.applyParameter("FRAME_TYPE")
+                        }
                     }
                 }
+
+                QGCButton {
+                    objectName: "vegaFrame_revertButton"
+                    text: qsTr("Revert")
+                    enabled: root._controller !== null &&
+                             root._frameTypeEntry !== null &&
+                             root._frameTypeEntry.dirty &&
+                             !root._controller.writeInProgress
+                    onClicked: {
+                        if (root._controller) {
+                            root._controller.revertDraft("FRAME_TYPE")
+                        }
+                    }
+                }
+
+                QGCButton {
+                    objectName: "vegaFrame_retryButton"
+                    text: qsTr("Retry")
+                    visible: root._frameTypeEntry !== null &&
+                             (root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
+                              root._frameTypeEntry.writeState === VEGAParameterController.WriteState.ConnectionLost ||
+                              root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteRejected)
+                    enabled: root._controller !== null &&
+                             root._frameTypeEntry !== null &&
+                             root._frameTypeEntry.draftValid &&
+                             !root._controller.writeInProgress
+                    onClicked: {
+                        if (root._controller) {
+                            root._controller.retryWrite("FRAME_TYPE")
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
             }
         }
 
-        QGCLabel {
-            objectName: "vegaFrame_statusMessage"
+        VEGACard {
             Layout.fillWidth: true
-            visible: root._frameTypeEntry !== null && root._frameTypeEntry.statusMessage !== ""
-            text: root._frameTypeEntry ? root._frameTypeEntry.statusMessage : ""
-            color: (root._frameTypeEntry &&
-                    (root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteRejected ||
-                     root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
-                     root._frameTypeEntry.writeState === VEGAParameterController.WriteState.ConnectionLost))
-                       ? VEGATheme.error
-                       : VEGATheme.textPrimary
-            font.pointSize: ScreenTools.defaultFontPointSize
-            wrapMode: Text.WordWrap
+            Layout.alignment: Qt.AlignTop
+            title: qsTr("Active Frame")
+            showBadge: true
+            badgeState: root._paramsConfirmed
+                            ? VEGACapabilityModel.Available
+                            : VEGACapabilityModel.Unknown
+            badgeLabel: qsTr("Quad (1) fixed")
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
+
+                Rectangle {
+                    Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 6
+                    Layout.preferredHeight: Layout.preferredWidth
+                    color: "transparent"
+                    border.width: 1
+                    border.color: VEGATheme.borderSubtle
+                    radius: 0
+
+                    QGCColoredImage {
+                        objectName: "vegaFrame_airframeSvg"
+                        anchors.centerIn: parent
+                        width: parent.width * 0.78
+                        height: width
+                        color: VEGATheme.textPrimary
+                        fillMode: Image.PreserveAspectFit
+                        source: root._confirmedType === 0
+                                    ? "/qmlimages/Airframe/QuadRotorPlus.svg"
+                                    : "/qmlimages/Airframe/QuadRotorX.svg"
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: ScreenTools.defaultFontPixelHeight * 0.3
+
+                    VEGAKeyValueRow {
+                        label: qsTr("FRAME_CLASS (confirmed)")
+                        value: root._hasCaps ? root.capabilities.frameClassLabel : qsTr("Unknown")
+                        detail: qsTr("Firmware accepts Quad (1) only.")
+                    }
+
+                    VEGAKeyValueRow {
+                        label: qsTr("FRAME_TYPE (confirmed)")
+                        value: root._hasCaps ? root.capabilities.frameTypeLabel : qsTr("Unknown")
+                        detail: qsTr("Updates after a PARAM_VALUE acknowledgement.")
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: ScreenTools.defaultFontPixelWidth
+
+                VEGAStatusBadge {
+                    objectName: "vegaFrame_classFixedBadge"
+                    capabilityState: root._paramsConfirmed
+                                        ? VEGACapabilityModel.Available
+                                        : VEGACapabilityModel.Unknown
+                    labelOverride: qsTr("Quad (1) fixed")
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
+            VEGAKeyValueRow {
+                label: qsTr("Operational mixer / motor path")
+                detail: root._hasCaps ? root.capabilities.frameDetail : ""
+                showBadge: true
+                badgeState: root._hasCaps ? root.capabilities.frameOperationalState : VEGACapabilityModel.Unknown
+            }
+        }
+    }
+
+    VEGACard {
+        Layout.fillWidth: true
+        title: qsTr("Motor Layout Reference")
+        subtitle: qsTr("Informational geometry and live SERVO_OUTPUT_RAW verification")
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: ScreenTools.defaultFontPixelWidth * 2
+            rowSpacing: ScreenTools.defaultFontPixelHeight * 0.25
+
+            VEGAKeyValueRow {
+                label: qsTr("Quad X (1)")
+                value: qsTr("M1 FR CCW · M2 RL CCW · M3 FL CW · M4 RR CW")
+            }
+
+            VEGAKeyValueRow {
+                label: qsTr("Quad Plus (0)")
+                value: qsTr("M1 Right CCW · M2 Left CCW · M3 Front CW · M4 Rear CW")
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: ScreenTools.defaultFontPixelWidth
+
+            QGCLabel {
+                Layout.fillWidth: true
+                text: qsTr("Live servo outputs (CH1–CH4)")
+                color: VEGATheme.textSecondary
+                font.pointSize: ScreenTools.defaultFontPointSize
+            }
+
+            QGCLabel {
+                objectName: "vegaFrame_servoOutputsValue"
+                text: {
+                    if (!root._hasTelemetry || !root.telemetry.servoTelemetryValid || root.telemetry.servoOutputs.length < 4) {
+                        return qsTr("Unavailable")
+                    }
+                    const outs = root.telemetry.servoOutputs
+                    return qsTr("CH1: %1 · CH2: %2 · CH3: %3 · CH4: %4")
+                               .arg(outs[0]).arg(outs[1]).arg(outs[2]).arg(outs[3])
+                }
+                color: (root._hasTelemetry && root.telemetry.servoTelemetryValid)
+                           ? VEGATheme.textPrimary
+                           : VEGATheme.muted
+                font.pointSize: ScreenTools.defaultFontPointSize
+                font.bold: true
+                horizontalAlignment: Text.AlignRight
+            }
+        }
+
+        VEGAKeyValueRow {
+            label: qsTr("Non-Quad frame classes")
+            detail: qsTr("Hex, octo, plane and rover classes are rejected by firmware.")
+            showBadge: true
+            badgeState: VEGACapabilityModel.Unsupported
         }
 
         RowLayout {
@@ -233,52 +412,23 @@ VEGAPageShell {
             spacing: ScreenTools.defaultFontPixelWidth
 
             QGCButton {
-                objectName: "vegaFrame_applyButton"
-                text: qsTr("Apply Frame to RAM")
-                primary: true
-                enabled: root._controller !== null &&
-                         root._frameTypeEntry !== null &&
-                         root._frameTypeEntry.presentOnVehicle &&
-                         root._frameTypeEntry.dirty &&
-                         root._frameTypeEntry.draftValid &&
-                         !root._controller.writeInProgress
-                onClicked: {
-                    if (root._controller) {
-                        root._controller.applyParameter("FRAME_TYPE")
-                    }
-                }
+                objectName: "vegaFrame_disabledMotorTestBtn"
+                text: qsTr("Test Motor Spin")
+                enabled: false
             }
 
             QGCButton {
-                objectName: "vegaFrame_revertButton"
-                text: qsTr("Revert")
-                enabled: root._controller !== null &&
-                         root._frameTypeEntry !== null &&
-                         root._frameTypeEntry.dirty &&
-                         !root._controller.writeInProgress
-                onClicked: {
-                    if (root._controller) {
-                        root._controller.revertDraft("FRAME_TYPE")
-                    }
-                }
+                objectName: "vegaFrame_disabledFlashSaveBtn"
+                text: qsTr("Save to Flash")
+                enabled: false
             }
 
-            QGCButton {
-                objectName: "vegaFrame_retryButton"
-                text: qsTr("Retry")
-                visible: root._frameTypeEntry !== null &&
-                         (root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
-                          root._frameTypeEntry.writeState === VEGAParameterController.WriteState.ConnectionLost ||
-                          root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteRejected)
-                enabled: root._controller !== null &&
-                         root._frameTypeEntry !== null &&
-                         root._frameTypeEntry.draftValid &&
-                         !root._controller.writeInProgress
-                onClicked: {
-                    if (root._controller) {
-                        root._controller.retryWrite("FRAME_TYPE")
-                    }
-                }
+            QGCLabel {
+                Layout.fillWidth: true
+                text: qsTr("Motor outputs and PREFLIGHT_STORAGE are not wired in firmware.")
+                color: VEGATheme.muted
+                font.pointSize: ScreenTools.smallFontPointSize
+                wrapMode: Text.WordWrap
             }
         }
     }

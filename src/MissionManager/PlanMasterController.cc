@@ -5,6 +5,7 @@
 
 #include "AppMessages.h"
 #include "AppSettings.h"
+#include "FirmwarePlugin.h"
 #include "GeoFenceManager.h"
 #include "JsonParsing.h"
 #include "KMLPlanDomDocument.h"
@@ -108,6 +109,7 @@ void PlanMasterController::_activeVehicleChanged(Vehicle* activeVehicle)
     if (_managerVehicle) {
         // Disconnect old vehicle. Be careful of wildcarding disconnect too much since _managerVehicle may equal _controllerVehicle
         disconnect(_managerVehicle,                         &Vehicle::initialPlanRequestCompleteChanged, this, nullptr);
+        disconnect(_managerVehicle, &Vehicle::firmwareTypeChanged, this, nullptr);
         disconnect(_managerVehicle->missionManager(),       nullptr, this, nullptr);
         disconnect(_managerVehicle->geoFenceManager(),      nullptr, this, nullptr);
         disconnect(_managerVehicle->rallyPointManager(),    nullptr, this, nullptr);
@@ -133,6 +135,8 @@ void PlanMasterController::_activeVehicleChanged(Vehicle* activeVehicle)
 
         // We use these signals to sequence upload and download to the multiple controller/managers
         connect(_managerVehicle,                        &Vehicle::initialPlanRequestCompleteChanged, this, &PlanMasterController::_initialPlanRequestCompleteChanged);
+        connect(_managerVehicle, &Vehicle::firmwareTypeChanged, this,
+                &PlanMasterController::missionUploadSupportedChanged);
         connect(_managerVehicle->missionManager(),      &MissionManager::newMissionItemsAvailable,  this, &PlanMasterController::_loadMissionComplete);
         connect(_managerVehicle->geoFenceManager(),     &GeoFenceManager::loadComplete,             this, &PlanMasterController::_loadGeoFenceComplete);
         connect(_managerVehicle->rallyPointManager(),   &RallyPointManager::loadComplete,           this, &PlanMasterController::_loadRallyPointsComplete);
@@ -144,6 +148,7 @@ void PlanMasterController::_activeVehicleChanged(Vehicle* activeVehicle)
     _offline = newOffline;
     emit offlineChanged(offline());
     emit managerVehicleChanged(_managerVehicle);
+    emit missionUploadSupportedChanged();
 
     if (_flyView) {
         // We are in the Fly View
@@ -333,6 +338,12 @@ void PlanMasterController::sendToVehicle(void)
 
     if (offline()) {
         qCCritical(PlanMasterControllerLog) << "PlanMasterController::sendToVehicle called while offline";
+    } else if (!missionUploadSupported()) {
+        QGC::showAppMessage(
+            tr("Mission upload is not supported by %1 firmware.").arg(_managerVehicle->firmwareTypeString()));
+        if (_deleteWhenSendCompleted) {
+            deleteLater();
+        }
     } else if (syncInProgress()) {
         qCCritical(PlanMasterControllerLog) << "PlanMasterController::sendToVehicle called while syncInProgress";
     } else if (_geoFenceController.supported() && _geoFenceController.hasHomeCircle() &&
@@ -532,6 +543,10 @@ void PlanMasterController::removeAll(void)
 void PlanMasterController::removeAllFromVehicle(void)
 {
     if (!offline()) {
+        if (!missionUploadSupported()) {
+            removeAll();
+            return;
+        }
         _missionController.removeAllFromVehicle();
         if (_geoFenceController.supported()) {
             _geoFenceController.removeAllFromVehicle();
@@ -655,6 +670,15 @@ bool PlanMasterController::syncInProgress(void) const
     return _missionController.syncInProgress() ||
             _geoFenceController.syncInProgress() ||
             _rallyPointController.syncInProgress();
+}
+
+bool PlanMasterController::missionUploadSupported(void) const
+{
+    if (_offline || !_managerVehicle || _managerVehicle->isOfflineEditingVehicle()) {
+        return true;
+    }
+    const FirmwarePlugin* const plugin = _managerVehicle->firmwarePlugin();
+    return !plugin || plugin->supportsMissionUpload(_managerVehicle);
 }
 
 bool PlanMasterController::isEmpty(void) const

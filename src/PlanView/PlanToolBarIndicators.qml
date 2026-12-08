@@ -25,6 +25,7 @@ RowLayout {
     property var _syncInProgress: _planMasterController.syncInProgress
     property var _visualItems: _missionController.visualItems
     property bool _hasPlanItems: _planMasterController.containsItems
+    property bool _missionUploadSupported: _planMasterController.missionUploadSupported
 
     readonly property real _margins: ScreenTools.defaultFontPixelWidth
 
@@ -132,9 +133,9 @@ RowLayout {
         objectName: "planToolbar_uploadButton"
         text: qsTr("Upload")
         iconSource: "/res/UploadToVehicle.svg"
-        enabled: !_syncInProgress && _hasPlanItems && !_controllerOffline
+        enabled: !_syncInProgress && _hasPlanItems && !_controllerOffline && _missionUploadSupported
         visible: !_syncInProgress
-        primary: _uploadDirty && !_controllerOffline
+        primary: _uploadDirty && !_controllerOffline && _missionUploadSupported
         onClicked: { toolbarButtonClicked(); _uploadClicked() }
     }
 
@@ -161,8 +162,15 @@ RowLayout {
 
     StatusPill {
         objectName: "planToolbar_statusHint"
-        text: root.statusHint
-        color: qgcPal.colorBlue
+        text: {
+            if (!_controllerOffline && !_missionUploadSupported) {
+                return qsTr("Mission upload unsupported (download empty list only)")
+            }
+            return root.statusHint
+        }
+        color: (!_controllerOffline && !_missionUploadSupported)
+                   ? qgcPal.warningText
+                   : qgcPal.colorBlue
         fontPointSize: ScreenTools.defaultFontPointSize
         Layout.alignment: Qt.AlignVCenter
     }

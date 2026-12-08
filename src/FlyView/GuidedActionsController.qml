@@ -125,13 +125,13 @@ Item {
     readonly property bool takeoffLandSlotShowsLand: _vehicleUnderway
 
     property bool showEmergencyStop:        !_hideEmergencyStop && _vehicleArmed && _vehicleAirborne
-    property bool showArm:                  _guidedActionsEnabled && !_vehicleArmed
-    property bool showForceArm:             _guidedActionsEnabled && !_vehicleArmed && _flyViewSettings.allowForceArm.rawValue
+    property bool showArm:                  _guidedActionsEnabled && !_vehicleArmed && (_activeVehicle ? _activeVehicle.supports.arming : false)
+    property bool showForceArm:             showArm && _flyViewSettings.allowForceArm.rawValue
     property bool showDisarm:               _vehicleArmed && !_vehicleAirborne
     property bool showRTL:                  _guidedActionsEnabled && _activeVehicle && _vehicleArmed && _activeVehicle.supports.guidedMode && _activeVehicle.rtlFlightMode !== "" && _vehicleUnderway && !_vehicleInRTLMode
     property bool showTakeoff:              _guidedActionsEnabled && _activeVehicle && (_activeVehicle.supports.guidedTakeoffWithAltitude || _activeVehicle.supports.guidedTakeoffWithoutAltitude) && !_vehicleUnderway
     property bool showLand:                 _guidedActionsEnabled && _activeVehicle && _activeVehicle.supports.guidedMode && _vehicleArmed && !_activeVehicle.fixedWing && !_vehicleInLandMode
-    property bool showStartMission:         _guidedActionsEnabled && _missionAvailable && !_missionActive && !_vehicleUnderway
+    property bool showStartMission:         _guidedActionsEnabled && (_activeVehicle ? _activeVehicle.supports.missionUpload && _activeVehicle.supports.arming : false) && _missionAvailable && !_missionActive && !_vehicleUnderway
     property bool showContinueMission:      _guidedActionsEnabled && _missionAvailable && !_missionActive && _vehicleArmed && _vehicleUnderway && (_currentMissionIndex < _visualItemsCount - 1)
     property bool showPause:                _guidedActionsEnabled && _activeVehicle && _vehicleArmed && _activeVehicle.supports.pauseVehicle && _vehicleUnderway && !_vehiclePaused && !_fixedWingOnApproach
     property bool showChangeAlt:            _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && _activeVehicle.supports.guidedMode && _vehicleArmed && !_missionActive
@@ -141,7 +141,7 @@ Item {
     property bool showROI:                  _guidedActionsEnabled && _vehicleUnderway && __roiSupported
     property bool showLandAbort:            _guidedActionsEnabled && _vehicleUnderway && _fixedWingOnApproach
     property bool showGotoLocation:         _guidedActionsEnabled && _vehicleUnderway
-    property bool showSetHome:              _guidedActionsEnabled
+    property bool showSetHome:              _guidedActionsEnabled && (_activeVehicle ? _activeVehicle.supports.setHome : false)
     property bool showSetEstimatorOrigin:   _activeVehicle && !(_activeVehicle.sensorsPresentBits & MAVLinkEnums.MAV_SYS_STATUS_SENSOR_GPS)
     property bool showChangeHeading:        _guidedActionsEnabled && _vehicleUnderway
 

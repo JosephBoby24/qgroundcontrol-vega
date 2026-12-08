@@ -4,7 +4,11 @@
 
 #include "QGCLoggingCategory.h"
 #include "VEGACapabilityModel.h"
+#include "VEGADiagnosticsModel.h"
 #include "VEGAParameterController.h"
+#include "VEGASessionAnalytics.h"
+#include "VEGATelemetryLogAnalyzer.h"
+#include "VEGATelemetryModel.h"
 #include "VEGAVehicleComponent.h"
 #include "Vehicle.h"
 
@@ -14,6 +18,10 @@ VEGAAutoPilotPlugin::VEGAAutoPilotPlugin(Vehicle* vehicle, QObject* parent)
     : AutoPilotPlugin(vehicle, parent)
     , _capabilities(new VEGACapabilityModel(vehicle, this))
     , _parameterController(new VEGAParameterController(vehicle, this))
+    , _telemetry(new VEGATelemetryModel(vehicle, this))
+    , _analytics(new VEGASessionAnalytics(_telemetry, this))
+    , _diagnostics(new VEGADiagnosticsModel(_telemetry, this))
+    , _logAnalyzer(new VEGATelemetryLogAnalyzer(this))
 {
     qCDebug(VEGAAutoPilotPluginLog) << this;
 }

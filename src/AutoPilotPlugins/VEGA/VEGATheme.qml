@@ -4,56 +4,57 @@ import QtQuick
 
 import QGroundControl
 
+/// VEGA setup pages use the stock QGC palette. The aliases below keep the existing page
+/// bindings intact while removing the former cyan/card design language.
 QtObject {
-    // Scoped VEGA ARIES aerospace dark palette
-    readonly property color bgPrimary:      "#090D14"
-    readonly property color bgSecondary:    "#111925"
-    readonly property color bgElevated:     "#182333"
-    readonly property color borderSubtle:   "#24344A"
-    readonly property color borderAccent:   "#2B6E84"
-    readonly property color textPrimary:    "#E8EEF7"
-    readonly property color textSecondary:  "#91A0B5"
-    readonly property color accentCyan:     "#00C8E8"
-    readonly property color accentSubtle:   "#0E2A38"
-    readonly property color success:        "#36C98F"
-    readonly property color successSubtle:  "#102D27"
-    readonly property color warning:        "#F2B84B"
-    readonly property color warningSubtle:  "#2D2412"
-    readonly property color error:          "#F06464"
-    readonly property color errorSubtle:    "#32171B"
-    readonly property color muted:          "#7E8FA6"
-    readonly property color mutedSubtle:    "#182230"
+    id: root
+
+    readonly property QGCPalette palette: QGCPalette {
+        colorGroupEnabled: true
+    }
+
+    readonly property color bgPrimary: palette.window
+    readonly property color bgSecondary: palette.windowPanel
+    readonly property color bgElevated: palette.windowCard
+    readonly property color borderSubtle: palette.borderSubtle
+    readonly property color borderAccent: palette.accent
+    readonly property color textPrimary: palette.textPrimary
+    readonly property color textSecondary: palette.textSecondary
+    readonly property color accent: palette.accent
+    readonly property color accentCyan: palette.accent
+    readonly property color accentSubtle: palette.accentSubtle
+    readonly property color success: palette.successText
+    readonly property color successSubtle: palette.windowCard
+    readonly property color warning: palette.warningText
+    readonly property color warningSubtle: palette.windowCard
+    readonly property color error: palette.errorText
+    readonly property color errorSubtle: palette.windowCard
+    readonly property color muted: palette.textSecondary
+    readonly property color mutedSubtle: palette.windowPanel
+
+    // Classic QGC selected-row treatment.
+    readonly property color selection: "#e6dda0"
+    readonly property color selectionSubtle: "#2f2d22"
+    readonly property color selectionText: "#1d2025"
 
     function stateColor(state) {
         switch (state) {
         case VEGACapabilityModel.Available:
         case VEGACapabilityModel.Connected:
         case VEGACapabilityModel.Supported:
-            return success
+            return palette.successText
         case VEGACapabilityModel.NotDetected:
         case VEGACapabilityModel.NotYetVerified:
-            return warning
+            return palette.warningText
         case VEGACapabilityModel.Unsupported:
         case VEGACapabilityModel.Unknown:
         default:
-            return textSecondary
+            return palette.textSecondary
         }
     }
 
     function stateBgColor(state) {
-        switch (state) {
-        case VEGACapabilityModel.Available:
-        case VEGACapabilityModel.Connected:
-        case VEGACapabilityModel.Supported:
-            return successSubtle
-        case VEGACapabilityModel.NotDetected:
-        case VEGACapabilityModel.NotYetVerified:
-            return warningSubtle
-        case VEGACapabilityModel.Unsupported:
-        case VEGACapabilityModel.Unknown:
-        default:
-            return mutedSubtle
-        }
+        return palette.windowCard
     }
 
     function stateLabel(state) {

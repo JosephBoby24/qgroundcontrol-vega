@@ -9,7 +9,12 @@
 #include "AutoPilotPlugin.h"
 #include "MockLink.h"
 #include "VEGAAutoPilotPlugin.h"
+#include "VEGACapabilityModel.h"
+#include "VEGADiagnosticsModel.h"
 #include "VEGAParameterController.h"
+#include "VEGASessionAnalytics.h"
+#include "VEGATelemetryLogAnalyzer.h"
+#include "VEGATelemetryModel.h"
 #include "Vehicle.h"
 
 UT_REGISTER_TEST(VEGAVehicleConfigUITest, TestLabel::Integration)
@@ -280,13 +285,21 @@ void VEGAVehicleConfigUITest::_testVegaFrameConfigurationUI()
             QVERIFY(clickButton(QStringLiteral("vegaConfig_nav_frame")));
             QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaFrame_root"), 3000));
             QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaFrame_ramBanner"), 3000));
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaFrame_classFixedBadge"), QStringLiteral("vegaFrame_root")));
+            QVERIFY(findVisibleItemScrolled(QStringLiteral("vegaFrame_servoOutputsValue"),
+                                            QStringLiteral("vegaFrame_root")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFrame_disabledMotorTestBtn"), false,
+                                  QStringLiteral("VEGA motor test button")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFrame_disabledFlashSaveBtn"), false,
+                                  QStringLiteral("VEGA flash save button")));
 
             QQuickItem* const frameSvg = findVisibleItem(_rootItem, QStringLiteral("vegaFrame_airframeSvg"), 3000);
             QVERIFY(frameSvg);
             QCOMPARE(frameSvg->property("source").toString(), QStringLiteral("/qmlimages/Airframe/QuadRotorX.svg"));
 
             // Selecting Quad Plus updates only local draft; confirmed value & icon must stay X until ACK
-            QVERIFY(clickButton(QStringLiteral("vegaFrame_selectPlus")));
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaFrame_selectPlus"), QStringLiteral("vegaFrame_root")));
             QCOMPARE(ctrl->entryForName(QStringLiteral("FRAME_TYPE"))->confirmedValue(), 1);
             QCOMPARE(frameSvg->property("source").toString(), QStringLiteral("/qmlimages/Airframe/QuadRotorX.svg"));
 
@@ -303,5 +316,287 @@ void VEGAVehicleConfigUITest::_testVegaFrameConfigurationUI()
             ctrl->refreshParameters();
             QTRY_COMPARE_WITH_TIMEOUT(frameSvg->property("source").toString(),
                                       QStringLiteral("/qmlimages/Airframe/QuadRotorX.svg"), TestTimeout::mediumMs());
+        });
+}
+
+void VEGAVehicleConfigUITest::_testVegaPhase3PagesAndControls()
+{
+    runWithMockLink(
+        [] { return MockLink::startVegaAriesMockLink(); },
+        [&](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+            auto* const autoPilot = qobject_cast<VEGAAutoPilotPlugin*>(vehicle->autopilotPlugin());
+            QVERIFY(autoPilot);
+            VEGAParameterController* const ctrl = autoPilot->parameterController();
+            VEGATelemetryModel* const telemetry = autoPilot->telemetry();
+            QVERIFY(ctrl && telemetry);
+
+            QTRY_COMPARE_WITH_TIMEOUT(ctrl->readState(), VEGAParameterController::ReadState::Loaded,
+                                      TestTimeout::mediumMs());
+
+            mockLink->setVegaBatteryVoltageMv(11850);
+            mockLink->setVegaPowerRippleMv(85.0f);
+            mockLink->setVegaAttitudeDeg(5.0f, -2.5f, 90.0f);
+            mockLink->setVegaBaroReadings(1010.0f, 25.0f, 2.5f);
+            mockLink->setVegaSensorHealth(true, true, true, true);
+            mockLink->setVegaSystemHealth(MAV_STATE_ACTIVE, 0, 22.5f, 45.0f, 200.0f);
+            mockLink->emitVegaStatusText(MAV_SEVERITY_INFO, QStringLiteral("Phase3 diag check"));
+            mockLink->emitVegaTelemetryBurst();
+
+            QTRY_VERIFY_WITH_TIMEOUT(telemetry->batteryVoltageValid() && telemetry->powerRippleValid() &&
+                                         telemetry->sysHealthValid() && (telemetry->healthLogCount() >= 1),
+                                     TestTimeout::mediumMs());
+
+            navigateToConfigureView();
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+
+            // 1. Summary page live telemetry and dynamic update
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_summary"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaSummary_root"), 3000));
+            QQuickItem* const summaryBatt =
+                findVisibleItemScrolled(QStringLiteral("vegaSummary_batteryValue"), QStringLiteral("vegaSummary_root"));
+            QVERIFY(summaryBatt);
+            QTRY_VERIFY_WITH_TIMEOUT(summaryBatt->property("text").toString().contains(QStringLiteral("11.85 V")),
+                                     TestTimeout::mediumMs());
+
+            // 2. Sensors page: disabled runtime calibration, live readings, and RAM param edit + rejection
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_sensors"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaSensors_root"), 3000));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaSensors_calUnsupportedBanner"), 3000));
+            QQuickItem* const magBadge =
+                findVisibleItemScrolled(QStringLiteral("vegaSensors_magBadge"), QStringLiteral("vegaSensors_root"));
+            QVERIFY(magBadge);
+            QCOMPARE(magBadge->property("capabilityState").toInt(),
+                     static_cast<int>(VEGACapabilityModel::CapabilityState::Unsupported));
+
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaSensors_btnGyroCal"), QStringLiteral("vegaSensors_root")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaSensors_btnGyroCal"), false, QStringLiteral("Gyro Cal button")));
+            QVERIFY(
+                verifyEnabled(QStringLiteral("vegaSensors_btnAccelCal"), false, QStringLiteral("Accel Cal button")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaSensors_btnCompassCal"), false,
+                                  QStringLiteral("Compass Cal button")));
+
+            QQuickItem* const gyroBiasInput = findVisibleItemScrolled(
+                QStringLiteral("vegaSensors_param_GYRO_BIAS_X_MDPS_input"), QStringLiteral("vegaSensors_root"));
+            QVERIFY(gyroBiasInput);
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaSensors_param_GYRO_BIAS_X_MDPS_input"),
+                                        QStringLiteral("vegaSensors_root")));
+            QMetaObject::invokeMethod(gyroBiasInput, "selectAll");
+            typeTextIntoWindow(_window, QStringLiteral("420"));
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaSensors_param_GYRO_BIAS_X_MDPS_applyButton"),
+                                        QStringLiteral("vegaSensors_root")));
+            QTRY_COMPARE_WITH_TIMEOUT(ctrl->entryForName(QStringLiteral("GYRO_BIAS_X_MDPS"))->confirmedValue(), 420,
+                                      TestTimeout::mediumMs());
+            QTRY_VERIFY_WITH_TIMEOUT(!ctrl->writeInProgress(), TestTimeout::mediumMs());
+
+            // 3. Power page: live SYS_STATUS voltage + PWR_RIP + explicit unsupported current/SoC
+            QVERIFY(
+                clickButtonScrolled(QStringLiteral("vegaConfig_nav_power"), QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaPower_root"), 3000));
+            QQuickItem* const powerVolt =
+                findVisibleItemScrolled(QStringLiteral("vegaPower_voltageValue"), QStringLiteral("vegaPower_root"));
+            QVERIFY(powerVolt);
+            QVERIFY(powerVolt->property("text").toString().contains(QStringLiteral("11.85 V")));
+            QQuickItem* const powerRip =
+                findVisibleItemScrolled(QStringLiteral("vegaPower_rippleValue"), QStringLiteral("vegaPower_root"));
+            QVERIFY(powerRip);
+            QVERIFY(powerRip->property("text").toString().contains(QStringLiteral("85.0 mV")));
+            QQuickItem* const currentBadge =
+                findVisibleItemScrolled(QStringLiteral("vegaPower_currentBadge"), QStringLiteral("vegaPower_root"));
+            QQuickItem* const percentBadge =
+                findVisibleItemScrolled(QStringLiteral("vegaPower_percentBadge"), QStringLiteral("vegaPower_root"));
+            QVERIFY(currentBadge && percentBadge);
+            QCOMPARE(currentBadge->property("capabilityState").toInt(),
+                     static_cast<int>(VEGACapabilityModel::CapabilityState::Unsupported));
+            QCOMPARE(percentBadge->property("capabilityState").toInt(),
+                     static_cast<int>(VEGACapabilityModel::CapabilityState::Unsupported));
+
+            // 4. Radio page: 0 channels, unavailable RSSI, UART2 clarity, disabled RC cal
+            QVERIFY(
+                clickButtonScrolled(QStringLiteral("vegaConfig_nav_radio"), QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaRadio_root"), 3000));
+            QQuickItem* const chanCount = findVisibleItemScrolled(QStringLiteral("vegaRadio_channelCountValue"),
+                                                                  QStringLiteral("vegaRadio_root"));
+            QQuickItem* const rssiVal =
+                findVisibleItemScrolled(QStringLiteral("vegaRadio_rssiValue"), QStringLiteral("vegaRadio_root"));
+            QVERIFY(chanCount && rssiVal);
+            QCOMPARE(chanCount->property("text").toString(), QStringLiteral("0"));
+            QVERIFY(rssiVal->property("text").toString().contains(QStringLiteral("Unavailable")));
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaRadio_btnCalibrate"), QStringLiteral("vegaRadio_root")));
+            QVERIFY(
+                verifyEnabled(QStringLiteral("vegaRadio_btnCalibrate"), false, QStringLiteral("RC calibrate button")));
+
+            // 5. Safety page: sys_health metrics, STATUSTEXT log + Clear, disabled arming/failsafe/RTL
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_safety"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaSafety_root"), 3000));
+            QQuickItem* const cpuVal =
+                findVisibleItemScrolled(QStringLiteral("vegaSafety_cpuPctValue"), QStringLiteral("vegaSafety_root"));
+            QQuickItem* const loopVal =
+                findVisibleItemScrolled(QStringLiteral("vegaSafety_loopHzValue"), QStringLiteral("vegaSafety_root"));
+            QVERIFY(cpuVal && loopVal);
+            QVERIFY(cpuVal->property("text").toString().contains(QStringLiteral("22.5%")));
+            QVERIFY(loopVal->property("text").toString().contains(QStringLiteral("200")));
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaSafety_clearLogBtn"), QStringLiteral("vegaSafety_root")));
+            QCOMPARE(telemetry->healthLogCount(), 0);
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaSafety_btnTestArm"), QStringLiteral("vegaSafety_root")));
+            QVERIFY(
+                verifyEnabled(QStringLiteral("vegaSafety_btnTestArm"), false, QStringLiteral("VEGA Arm test button")));
+        });
+}
+
+void VEGAVehicleConfigUITest::_testVegaPhase4FlightOpsAndPlanViewUI()
+{
+    runWithMockLink(
+        [] { return MockLink::startVegaAriesMockLink(); },
+        [&](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+            auto* const autoPilot = qobject_cast<VEGAAutoPilotPlugin*>(vehicle->autopilotPlugin());
+            QVERIFY(autoPilot);
+            VEGATelemetryModel* const telemetry = autoPilot->telemetry();
+            QVERIFY(telemetry);
+
+            mockLink->setVegaBatteryVoltageMv(11850);
+            mockLink->setVegaGnssFix(GPS_FIX_TYPE_3D_FIX, 10, 37.4220, -122.0841, 42.0, 3.6);
+            mockLink->setVegaAttitudeDeg(6.0f, -3.0f, 135.0f);
+            mockLink->setVegaBaroReadings(1011.0f, 20.0f, 4.2f);
+            mockLink->emitVegaTelemetryBurst();
+
+            QTRY_VERIFY_WITH_TIMEOUT(telemetry->gnssFixValid() && telemetry->batteryVoltageValid(),
+                                     TestTimeout::mediumMs());
+
+            navigateToConfigureView();
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+
+            // 1. VEGA Flight Operations & Live Telemetry Dashboard
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_flightOps"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaFlightOps_root"), 3000));
+            QVERIFY(findVisibleItemScrolled(QStringLiteral("vegaFlightOps_modeArmedRow"),
+                                            QStringLiteral("vegaFlightOps_root")));
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaFlightOps_btnArm"), QStringLiteral("vegaFlightOps_root")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFlightOps_btnArm"), false, QStringLiteral("VEGA Arm button")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFlightOps_btnTakeoff"), false,
+                                  QStringLiteral("VEGA Takeoff button")));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFlightOps_btnRtl"), false, QStringLiteral("VEGA RTL button")));
+
+            // Trigger safe MAVLink query and mission sync probes
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaFlightOps_btnQueryVersion"),
+                                        QStringLiteral("vegaFlightOps_root")));
+            QTRY_VERIFY_WITH_TIMEOUT(telemetry->commandHistoryCount() >= 1, TestTimeout::mediumMs());
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaFlightOps_btnDownloadMission"),
+                                        QStringLiteral("vegaFlightOps_root")));
+            QTRY_VERIFY_WITH_TIMEOUT(telemetry->missionSyncStatus().contains(QStringLiteral("Synced")),
+                                     TestTimeout::mediumMs());
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaFlightOps_clearHistoryBtn"),
+                                        QStringLiteral("vegaFlightOps_root")));
+            QTRY_COMPARE_WITH_TIMEOUT(telemetry->commandHistoryCount(), 0, TestTimeout::mediumMs());
+
+            // 2. VEGA Flight Modes page read-only check
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_flightModes"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaFlightModes_root"), 3000));
+            QVERIFY(verifyEnabled(QStringLiteral("vegaFlightModes_btnUnsupportedSelect"), false,
+                                  QStringLiteral("VEGA unsupported mode select")));
+
+            // 3. Plan View upload button disabled + unsupported hint for VEGA ARIES
+            QVERIFY(clickToolSelectDropdownButton(QStringLiteral("toolbar_viewPlan")));
+            QQuickItem* const uploadBtn = findVisibleItem(_rootItem, QStringLiteral("planToolbar_uploadButton"), 3000);
+            QVERIFY(uploadBtn);
+            QVERIFY(verifyEnabled(QStringLiteral("planToolbar_uploadButton"), false,
+                                  QStringLiteral("Plan Upload disabled for VEGA")));
+            QQuickItem* const statusHint = findVisibleItem(_rootItem, QStringLiteral("planToolbar_statusHint"), 3000);
+            QVERIFY(statusHint);
+            QVERIFY(
+                statusHint->property("text").toString().contains(QStringLiteral("unsupported"), Qt::CaseInsensitive));
+        });
+}
+
+void VEGAVehicleConfigUITest::_testVegaPhase5FlightIntelligenceUI()
+{
+    runWithMockLink(
+        [] { return MockLink::startVegaAriesMockLink(); },
+        [&](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+            auto* const autoPilot = qobject_cast<VEGAAutoPilotPlugin*>(vehicle->autopilotPlugin());
+            QVERIFY(autoPilot);
+            VEGATelemetryModel* const telemetry = autoPilot->telemetry();
+            VEGASessionAnalytics* const analytics = autoPilot->analytics();
+            VEGADiagnosticsModel* const diagnostics = autoPilot->diagnostics();
+            VEGATelemetryLogAnalyzer* const logAnalyzer = autoPilot->logAnalyzer();
+            QVERIFY(telemetry && analytics && diagnostics && logAnalyzer);
+
+            mockLink->setVegaBatteryVoltageMv(11850);
+            mockLink->setVegaGnssFix(GPS_FIX_TYPE_3D_FIX, 10, 37.4220, -122.0841, 45.0, 3.5);
+            mockLink->setVegaBaroReadings(1010.0f, 40.0f, 4.0f);
+            mockLink->emitVegaTelemetryBurst();
+            QTRY_VERIFY_WITH_TIMEOUT(telemetry->gnssFixValid() && telemetry->groundSpeedValid(),
+                                     TestTimeout::mediumMs());
+
+            analytics->resetSession();
+            analytics->sampleNow();
+            QVERIFY(analytics->groundSpeedMeasured());
+            QTRY_COMPARE_WITH_TIMEOUT(diagnostics->diagnosticCount(), 9, TestTimeout::mediumMs());
+            QVERIFY(diagnostics->eventCount() >= 1);
+
+            navigateToConfigureView();
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaConfig_nav_intelligence"),
+                                        QStringLiteral("vegaConfig_navFlickable")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaIntel_root"), 3000));
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_analyticsCard"), QStringLiteral("vegaIntel_root")));
+
+            // 1. Session analytics renders measured speed and the calculated summary
+            QQuickItem* const speedRow =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_speedRow"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(speedRow);
+            QQuickItem* const summaryText =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_summaryText"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(summaryText);
+            QVERIFY(summaryText->property("text").toString().contains(QStringLiteral("GNSS ground speed")));
+            QVERIFY(summaryText->property("text").toString().contains(QStringLiteral("calculated")));
+
+            // 2. Diagnostics render every identifier with an evidence classification
+            QQuickItem* const diagCount =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_diagCount"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(diagCount);
+            QVERIFY(diagCount->property("text").toString().contains(QStringLiteral("9 diagnostic")));
+            QQuickItem* const diagList =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_diagList"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(diagList);
+            QVERIFY(diagList->childItems().size() > 0);
+
+            // 3. Sensor / GNSS health card states validity without inventing accuracy
+            QVERIFY(
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_unavailableRow"), QStringLiteral("vegaIntel_root")));
+
+            // 4. Event timeline renders and can be cleared
+            QQuickItem* const eventCount =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_eventCount"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(eventCount);
+            QVERIFY(eventCount->property("text").toString().contains(QStringLiteral("event")));
+            QVERIFY(clickButtonScrolled(QStringLiteral("vegaIntel_clearEventsBtn"), QStringLiteral("vegaIntel_root")));
+            QTRY_COMPARE_WITH_TIMEOUT(diagnostics->eventCount(), 0, TestTimeout::mediumMs());
+
+            // 5. Unsupported log data surfaces an explicit error instead of a fabricated summary
+            QVERIFY(!logAnalyzer->analyzeFile(QStringLiteral("C:/vega/does-not-exist.tlog")));
+            QQuickItem* const logError =
+                findVisibleItemScrolled(QStringLiteral("vegaIntel_logError"), QStringLiteral("vegaIntel_root"));
+            QVERIFY(logError);
+            QVERIFY(logError->property("text").toString().contains(QStringLiteral("Unable to open")));
         });
 }

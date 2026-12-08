@@ -318,12 +318,19 @@ RowLayout {
                         objectName: "mainStatusArmButton"
                         enabled:    _armed || (_guidedController.showArm && _guidedController.armReady)
                         text:       _armed ? qsTr("Disarm") : qsTr("Arm")
-                        visible:    _armed ? _guidedController.showDisarm : parametersReady
+                        visible:    _armed ? _guidedController.showDisarm : (parametersReady && _guidedController.showArm)
 
                         onActivated: {
                             _activeVehicle.armed = !_armed
                             mainWindow.closeIndicatorDrawer()
                         }
+                    }
+
+                    QGCLabel {
+                        Layout.fillWidth:   true
+                        visible:            _activeVehicle && !_activeVehicle.supports.arming && !_armed
+                        text:               qsTr("Arming disabled by %1 firmware (no actuator path).").arg(_activeVehicle ? _activeVehicle.firmwareTypeString : "")
+                        wrapMode:           Text.WordWrap
                     }
 
                     QGCButton {

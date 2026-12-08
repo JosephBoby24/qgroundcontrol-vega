@@ -1,5 +1,6 @@
 #include "MockLink.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -446,19 +447,32 @@ void MockLink::run1HzTasks()
         return;
     }
 
-    _sendVibration();
+    if (_vegaAries) {
+        QMutexLocker locker(&_vegaStateMutex);
+        if (_vegaState.telemetrySuspended) {
+            return;
+        }
+    }
+
     if (!_vegaAries) {
+        _sendVibration();
         _sendBatteryStatus();
     }
-    _sendNamedValueFloats();
+    if (_vegaAries) {
+        _sendVegaNamedValueFloats();
+    } else {
+        _sendNamedValueFloats();
+    }
     _sendSysStatus();
     if (_enableADSB) {
         _sendADSBVehicles();
     }
-    if (_vehicleType != MAV_TYPE_SUBMARINE) {
+    if (!_vegaAries && (_vehicleType != MAV_TYPE_SUBMARINE)) {
         _sendRemoteIDArmStatus();
     }
-    _sendAvailableModesMonitor();
+    if (!_vegaAries) {
+        _sendAvailableModesMonitor();
+    }
 
     if (_enableGimbal) {
         _mockLinkGimbal->run1HzTasks();
@@ -476,16 +490,18 @@ void MockLink::run1HzTasks()
         _sendRadioStatus();
     }
 
-    if (!QGC::runningUnitTests() && !_vegaAries) {
-        // Sending RC Channels during unit test breaks RC tests which does it's own RC simulation
+    if (_vegaAries || !QGC::runningUnitTests()) {
+        // Sending RC Channels during unit test breaks non-VEGA RC tests which do their own RC simulation
         _sendRCChannels();
     }
 
-    if (_sendHomePositionDelayCount > 0 && !QGC::runningUnitTests()) {
-        // We delay home position to simulate a real vehicle, but not during unit tests to keep them fast
-        _sendHomePositionDelayCount--;
-    } else {
-        _sendHomePosition();
+    if (!_vegaAries) {
+        if (_sendHomePositionDelayCount > 0 && !QGC::runningUnitTests()) {
+            // We delay home position to simulate a real vehicle, but not during unit tests to keep them fast
+            _sendHomePositionDelayCount--;
+        } else {
+            _sendHomePosition();
+        }
     }
 }
 
@@ -495,28 +511,42 @@ void MockLink::run10HzTasks()
         return;
     }
 
+    if (_vegaAries) {
+        QMutexLocker locker(&_vegaStateMutex);
+        if (_vegaState.telemetrySuspended) {
+            return;
+        }
+    }
+
     if (_mavlinkStarted && _connected && mavlinkChannelIsSet()) {
         _sendHeartBeat();
         if (_companionParams) {
             _sendCompanionHeartBeat();
         }
-        const bool gpsDelayExpired = (_sendGPSPositionDelayCount == 0);
-        if (_sendGPSPositionDelayCount > 0) {
-            // We delay gps position for better testing
-            _sendGPSPositionDelayCount--;
-        }
-        if (gpsDelayExpired || QGC::runningUnitTests()) {
-            if ((_vehicleType != MAV_TYPE_SUBMARINE) && !_vegaAries) {
-                _sendGpsRawInt();
-                _sendGlobalPositionInt();
+        if (_vegaAries) {
+            _sendVegaGpsAndGlobalPos();
+            _sendVegaAttitude();
+            _sendVegaImuAndBaro();
+            _sendVegaServoOutputRaw();
+        } else {
+            const bool gpsDelayExpired = (_sendGPSPositionDelayCount == 0);
+            if (_sendGPSPositionDelayCount > 0) {
+                // We delay gps position for better testing
+                _sendGPSPositionDelayCount--;
             }
-            _sendExtendedSysState();
-        }
+            if (gpsDelayExpired || QGC::runningUnitTests()) {
+                if (_vehicleType != MAV_TYPE_SUBMARINE) {
+                    _sendGpsRawInt();
+                    _sendGlobalPositionInt();
+                }
+                _sendExtendedSysState();
+            }
 
-        _sendAttitudeQuaternion();
-        _sendAttitudeTarget();
-        _sendLocalPositionNed();
-        _sendPositionTargetLocalNed();
+            _sendAttitudeQuaternion();
+            _sendAttitudeTarget();
+            _sendLocalPositionNed();
+            _sendPositionTargetLocalNed();
+        }
 
         _mockLinkPX4Calibration->run10HzTasks();
 
@@ -1045,9 +1075,18 @@ void MockLink::_applyAPMFreshFlashState()
 
 void MockLink::_sendHeartBeat()
 {
-    // Like real firmware: ACTIVE while airborne, STANDBY on the ground (same condition as
-    // EXTENDED_SYS_STATE landed state, and what ArduPilot's flying detection in QGC keys off)
-    const uint8_t mavState = (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
+    uint8_t mavState = MAV_STATE_STANDBY;
+    if (_vegaAries) {
+        QMutexLocker locker(&_vegaStateMutex);
+        mavState = _vegaState.mavState;
+        if (!_vegaState.imuHealthy && (mavState == MAV_STATE_STANDBY)) {
+            mavState = MAV_STATE_CRITICAL;
+        }
+    } else {
+        // Like real firmware: ACTIVE while airborne, STANDBY on the ground (same condition as
+        // EXTENDED_SYS_STATE landed state, and what ArduPilot's flying detection in QGC keys off)
+        mavState = (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
+    }
 
     mavlink_message_t msg{};
     (void) mavlink_msg_heartbeat_pack_chan(
@@ -1117,17 +1156,42 @@ void MockLink::_sendHighLatency2()
 void MockLink::_sendSysStatus()
 {
     if (_vegaAries) {
-        constexpr uint32_t kVegaSensors =
-            MAV_SYS_STATUS_SENSOR_3D_GYRO | MAV_SYS_STATUS_SENSOR_3D_ACCEL | MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE;
+        VegaTelemetryState state;
+        {
+            QMutexLocker locker(&_vegaStateMutex);
+            state = _vegaState;
+        }
+
+        constexpr uint32_t kImuMask = MAV_SYS_STATUS_SENSOR_3D_GYRO | MAV_SYS_STATUS_SENSOR_3D_ACCEL;
+        constexpr uint32_t kBaroMask = MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE;
+
+        uint32_t present = kImuMask | kBaroMask;
+        uint32_t enabled = kImuMask | kBaroMask;
+        uint32_t health = 0;
+
+        if (state.imuHealthy) {
+            health |= kImuMask;
+        }
+        if (state.baroHealthy) {
+            health |= kBaroMask;
+        }
+        if (state.gnssDetected) {
+            present |= MAV_SYS_STATUS_SENSOR_GPS;
+            enabled |= MAV_SYS_STATUS_SENSOR_GPS;
+            health |= MAV_SYS_STATUS_SENSOR_GPS;
+        }
+
+        const uint16_t loadPermille = static_cast<uint16_t>(std::clamp(std::lround(state.cpuPct * 10.0f), 0L, 1000L));
+
         mavlink_message_t msg{};
         (void) mavlink_msg_sys_status_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
-                                                kVegaSensors,  // onboard_control_sensors_present
-                                                kVegaSensors,  // onboard_control_sensors_enabled
-                                                kVegaSensors,  // onboard_control_sensors_health
-                                                120,           // load
-                                                UINT16_MAX,    // voltage_battery (unmeasured)
-                                                -1,            // current_battery (unmeasured)
-                                                -1,            // battery_remaining (unmeasured)
+                                                present,                   // onboard_control_sensors_present
+                                                enabled,                   // onboard_control_sensors_enabled
+                                                health,                    // onboard_control_sensors_health
+                                                loadPermille,              // load (permille)
+                                                state.batteryVoltageMv,    // voltage_battery (mV or UINT16_MAX)
+                                                -1,                        // current_battery (unmeasured)
+                                                static_cast<int8_t>(255),  // battery_remaining (255 = unmeasured)
                                                 0, 0, 0, 0, 0, 0, 0, 0, 0);
         respondWithMavlinkMessage(msg);
         return;
@@ -1468,6 +1532,30 @@ void MockLink::_handleIncomingMavlinkMsg(const mavlink_message_t &msg)
 {
     _updateIncomingMessageCounts(msg);
 
+    if (_vegaAries) {
+        switch (msg.msgid) {
+            case MAVLINK_MSG_ID_MISSION_COUNT:
+            case MAVLINK_MSG_ID_MISSION_ITEM:
+            case MAVLINK_MSG_ID_MISSION_ITEM_INT:
+            case MAVLINK_MSG_ID_MISSION_CLEAR_ALL:
+            case MAVLINK_MSG_ID_MISSION_SET_CURRENT:
+            case MAVLINK_MSG_ID_MISSION_REQUEST:
+            case MAVLINK_MSG_ID_MISSION_REQUEST_INT:
+                // Firmware incoming_crc_extra() drops all upload/clear/current mission frames.
+                return;
+            case MAVLINK_MSG_ID_MISSION_REQUEST_LIST: {
+                QMutexLocker locker(&_vegaStateMutex);
+                if (_vegaState.dropNextMissionRequestList) {
+                    _vegaState.dropNextMissionRequestList = false;
+                    return;
+                }
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
     if (_missionItemHandler->handleMavlinkMessage(msg)) {
         return;
     }
@@ -1609,6 +1697,10 @@ void MockLink::_handleSetupSigning(const mavlink_message_t &msg)
 
 void MockLink::_handleSetMode(const mavlink_message_t &msg)
 {
+    if (_vegaAries) {
+        return;
+    }
+
     mavlink_set_mode_t request{};
     mavlink_msg_set_mode_decode(&msg, &request);
 
@@ -2526,6 +2618,17 @@ void MockLink::_handleInProgressCommandLong(const mavlink_command_long_t &reques
 
 void MockLink::_handleCommandLongSetMessageInterval(const mavlink_command_long_t &request, bool &accepted)
 {
+    if (_vegaAries) {
+        static const QSet<int> kVegaSlottedMessageIds = {
+            MAVLINK_MSG_ID_HEARTBEAT,           MAVLINK_MSG_ID_SYS_STATUS,      MAVLINK_MSG_ID_SYSTEM_TIME,
+            MAVLINK_MSG_ID_GPS_RAW_INT,         MAVLINK_MSG_ID_SCALED_IMU,      MAVLINK_MSG_ID_RAW_IMU,
+            MAVLINK_MSG_ID_GLOBAL_POSITION_INT, MAVLINK_MSG_ID_RC_CHANNELS_RAW, MAVLINK_MSG_ID_SERVO_OUTPUT_RAW,
+            MAVLINK_MSG_ID_RC_CHANNELS,         MAVLINK_MSG_ID_HIGHRES_IMU,     MAVLINK_MSG_ID_NAMED_VALUE_FLOAT,
+        };
+        accepted = kVegaSlottedMessageIds.contains(static_cast<int>(request.param1));
+        return;
+    }
+
     // Accept only the message IDs that MAVLinkStreamConfig requests for PID tuning.
     // Anything else gets MAV_RESULT_UNSUPPORTED so unit tests will catch unexpected usage.
     static const QSet<int> kPidTuningMessageIds = {
@@ -2552,10 +2655,70 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         return;
     }
 
+    if (_vegaAries) {
+        {
+            QMutexLocker locker(&_vegaStateMutex);
+            if (_vegaState.dropNextCommandAckId == request.command) {
+                _vegaState.dropNextCommandAckId = 0;
+                return;
+            }
+        }
+
+        uint8_t commandResult = MAV_RESULT_UNSUPPORTED;
+        switch (request.command) {
+            case MAV_CMD_COMPONENT_ARM_DISARM:
+                commandResult = MAV_RESULT_DENIED;
+                break;
+            case MAV_CMD_REQUEST_MESSAGE: {
+                const uint32_t requestedMessageId = static_cast<uint32_t>(request.param1);
+                {
+                    QMutexLocker locker(&_requestMessageNoResponseMutex);
+                    if (_requestMessageNoResponseIds.contains(requestedMessageId)) {
+                        return;
+                    }
+                }
+                _handleVegaRequestMessage(requestedMessageId, nullptr, commandResult);
+                break;
+            }
+            case MAV_CMD_SET_MESSAGE_INTERVAL: {
+                mavlink_command_long_t longReq{};
+                longReq.param1 = request.param1;
+                longReq.param2 = request.param2;
+                bool noAck = false;
+                _processSetMessageInterval(longReq, commandResult, noAck);
+                if (noAck) {
+                    return;
+                }
+                break;
+            }
+            case MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES:
+                if ((request.param1 == 0.0f) || (request.param1 == 1.0f)) {
+                    commandResult = MAV_RESULT_ACCEPTED;
+                    _respondWithAutopilotVersion();
+                } else {
+                    commandResult = MAV_RESULT_UNSUPPORTED;
+                }
+                break;
+            default:
+                commandResult = MAV_RESULT_UNSUPPORTED;
+                break;
+        }
+
+        mavlink_message_t commandAck{};
+        (void) mavlink_msg_command_ack_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel,
+                                                 &commandAck, request.command, commandResult, 0, 0, 0, 0);
+        respondWithMavlinkMessage(commandAck);
+        return;
+    }
+
     uint8_t commandResult = MAV_RESULT_UNSUPPORTED;
 
     switch (request.command) {
     case MAV_CMD_COMPONENT_ARM_DISARM:
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_DENIED;
+            break;
+        }
         if (request.param1 == 0.0f) {
             _mavBaseMode &= ~MAV_MODE_FLAG_SAFETY_ARMED;
         } else {
@@ -2564,15 +2727,23 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         commandResult = MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_DO_SET_MODE:
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+            break;
+        }
         // Preserve the armed flag like real firmware does
         _mavBaseMode = (_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) | static_cast<uint8_t>(request.param1);
         _mavCustomMode = static_cast<uint32_t>(request.param2);
         commandResult = MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_MISSION_START:
-        commandResult = MAV_RESULT_ACCEPTED;
+        commandResult = _vegaAries ? MAV_RESULT_UNSUPPORTED : MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_PREFLIGHT_CALIBRATION: {
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+            break;
+        }
         // PX4's commander rejects every calibration command while one runs, a cancel included, while the running
         // calibration takes the cancel. Real PX4 acks both ways; the rejection is the case the GCS must tolerate.
         const bool px4Busy = (_firmwareType == MAV_AUTOPILOT_PX4) && _mockLinkPX4Calibration->calibrationActive();
@@ -2587,11 +2758,22 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         break;
     }
     case MAV_CMD_DO_MOTOR_TEST:
-        commandResult = _motorTestRejected ? MAV_RESULT_DENIED : MAV_RESULT_ACCEPTED;
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+        } else {
+            commandResult = _motorTestRejected ? MAV_RESULT_DENIED : MAV_RESULT_ACCEPTED;
+        }
+        break;
+    case MAV_CMD_DO_SET_HOME:
+        commandResult = MAV_RESULT_UNSUPPORTED;
         break;
     case MAV_CMD_FIXED_MAG_CAL_YAW:
-        // PX4 large vehicle compass calibration: the tests send the result as a status text
-        commandResult = _largeVehicleCalibrationRejected ? MAV_RESULT_TEMPORARILY_REJECTED : MAV_RESULT_ACCEPTED;
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+        } else {
+            // PX4 large vehicle compass calibration: the tests send the result as a status text
+            commandResult = _largeVehicleCalibrationRejected ? MAV_RESULT_TEMPORARILY_REJECTED : MAV_RESULT_ACCEPTED;
+        }
         break;
     case MAV_CMD_DO_START_MAG_CAL:
         // APM onboard compass calibration: start sending MAG_CAL_PROGRESS then MAG_CAL_REPORT.
@@ -2618,6 +2800,10 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         }
         break;
     case MAV_CMD_CONTROL_HIGH_LATENCY:
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+            break;
+        }
         if (linkConfiguration()->isHighLatency()) {
             _highLatencyTransmissionEnabled = static_cast<int>(request.param1) != 0;
             emit highLatencyTransmissionEnabledChanged(_highLatencyTransmissionEnabled);
@@ -2648,11 +2834,31 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         commandResult = MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES:
+        if (_vegaAries) {
+            if ((request.param1 == 0.0f) || (request.param1 == 1.0f)) {
+                commandResult = MAV_RESULT_ACCEPTED;
+                _respondWithAutopilotVersion();
+            } else {
+                commandResult = MAV_RESULT_UNSUPPORTED;
+            }
+            break;
+        }
         commandResult = MAV_RESULT_ACCEPTED;
         _respondWithAutopilotVersion();
         break;
     case MAV_CMD_REQUEST_MESSAGE:
     {
+        if (_vegaAries) {
+            const uint32_t requestedMessageId = static_cast<uint32_t>(request.param1);
+            {
+                QMutexLocker locker(&_requestMessageNoResponseMutex);
+                if (_requestMessageNoResponseIds.contains(requestedMessageId)) {
+                    return;
+                }
+            }
+            _handleVegaRequestMessage(requestedMessageId, &request, commandResult);
+            break;
+        }
         bool accepted = false;
         bool noAck = false;
         _handleRequestMessage(request, accepted, noAck);
@@ -2666,6 +2872,10 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         break;
     }
     case MAV_CMD_NAV_TAKEOFF:
+        if (_vegaAries) {
+            commandResult = MAV_RESULT_UNSUPPORTED;
+            break;
+        }
         switch (_takeoffFailureMode.load()) {
             case FailTakeoffNone:
                 _handleTakeoff(request);
@@ -2717,24 +2927,10 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
         return;
     case MAV_CMD_SET_MESSAGE_INTERVAL:
     {
-        const uint16_t messageId = static_cast<uint16_t>(request.param1);
-        QMutexLocker locker(&_setMessageIntervalMutex);
-        if (_setMessageIntervalNoAckIds.contains(messageId)) {
+        bool noAck = false;
+        _processSetMessageInterval(request, commandResult, noAck);
+        if (noAck) {
             return;
-        }
-
-        if (_setMessageIntervalResults.contains(messageId)) {
-            commandResult = _setMessageIntervalResults.value(messageId);
-        } else {
-            bool accepted = false;
-
-            _handleCommandLongSetMessageInterval(request, accepted);
-            if (accepted) {
-                commandResult = MAV_RESULT_ACCEPTED;
-            }
-        }
-        if (commandResult == MAV_RESULT_ACCEPTED) {
-            _acceptedMessageIntervalsUs.insert(messageId, static_cast<int32_t>(request.param2));
         }
         break;
     }
@@ -2763,6 +2959,62 @@ void MockLink::_handleCommandInt(const mavlink_message_t &msg)
 
     // Ignore commands for other components: QGC would match an ack from the autopilot to a pending autopilot command
     if ((request.target_component != _vehicleComponentId) && (request.target_component != MAV_COMP_ID_ALL)) {
+        return;
+    }
+
+    if (_vegaAries) {
+        {
+            QMutexLocker locker(&_vegaStateMutex);
+            if (_vegaState.dropNextCommandAckId == request.command) {
+                _vegaState.dropNextCommandAckId = 0;
+                return;
+            }
+        }
+
+        uint8_t commandResult = MAV_RESULT_UNSUPPORTED;
+        switch (request.command) {
+            case MAV_CMD_COMPONENT_ARM_DISARM:
+                commandResult = MAV_RESULT_DENIED;
+                break;
+            case MAV_CMD_REQUEST_MESSAGE: {
+                const uint32_t requestedMessageId = static_cast<uint32_t>(request.param1);
+                {
+                    QMutexLocker locker(&_requestMessageNoResponseMutex);
+                    if (_requestMessageNoResponseIds.contains(requestedMessageId)) {
+                        return;
+                    }
+                }
+                _handleVegaRequestMessage(requestedMessageId, nullptr, commandResult);
+                break;
+            }
+            case MAV_CMD_SET_MESSAGE_INTERVAL: {
+                mavlink_command_long_t longReq{};
+                longReq.param1 = request.param1;
+                longReq.param2 = request.param2;
+                bool noAck = false;
+                _processSetMessageInterval(longReq, commandResult, noAck);
+                if (noAck) {
+                    return;
+                }
+                break;
+            }
+            case MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES:
+                if ((request.param1 == 0.0f) || (request.param1 == 1.0f)) {
+                    commandResult = MAV_RESULT_ACCEPTED;
+                    _respondWithAutopilotVersion();
+                } else {
+                    commandResult = MAV_RESULT_UNSUPPORTED;
+                }
+                break;
+            default:
+                commandResult = MAV_RESULT_UNSUPPORTED;
+                break;
+        }
+
+        mavlink_message_t commandAck{};
+        (void) mavlink_msg_command_ack_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel,
+                                                 &commandAck, request.command, commandResult, 0, 0, 0, 0);
+        respondWithMavlinkMessage(commandAck);
         return;
     }
 
@@ -2871,7 +3123,8 @@ void MockLink::_respondWithAutopilotVersion()
         flightVersion.parts.type = 0;
         static constexpr uint8_t kVegaCustomVersion[8] = {'A', 'R', 'I', 'E', 'S', '0', '2', '0'};
         std::copy(std::begin(kVegaCustomVersion), std::end(kVegaCustomVersion), std::begin(customVersion));
-        capabilities = MAV_PROTOCOL_CAPABILITY_MAVLINK2 | MAV_PROTOCOL_CAPABILITY_PARAM_FLOAT;
+        capabilities = MAV_PROTOCOL_CAPABILITY_MAVLINK2 | MAV_PROTOCOL_CAPABILITY_PARAM_FLOAT |
+                       MAV_PROTOCOL_CAPABILITY_COMMAND_INT;
     }
 
     mavlink_message_t msg{};
@@ -4231,4 +4484,479 @@ void MockLink::_apmAccelCalWorker()
         _apmAccelCalGotAck  = false;
         _apmAccelCalPosIndex++;
     }
+}
+
+void MockLink::setVegaBatteryVoltageMv(uint16_t mv)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.batteryVoltageMv = mv;
+}
+
+void MockLink::setVegaPowerRippleMv(float mv)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.powerRippleMv = mv;
+}
+
+void MockLink::setVegaSensorHealth(bool imuHealthy, bool baroHealthy, bool gnssDetected, bool gnssFixValid)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.imuHealthy = imuHealthy;
+    _vegaState.baroHealthy = baroHealthy;
+    _vegaState.gnssDetected = gnssDetected;
+    _vegaState.gnssFixValid = gnssDetected && gnssFixValid;
+    if (!_vegaState.systemHealthExplicit) {
+        if (!imuHealthy || !baroHealthy) {
+            _vegaState.sysHlthCode = 2;
+            _vegaState.mavState = MAV_STATE_CRITICAL;
+        } else {
+            _vegaState.sysHlthCode = 0;
+            _vegaState.mavState = MAV_STATE_STANDBY;
+        }
+    }
+}
+
+void MockLink::setVegaAttitudeDeg(float rollDeg, float pitchDeg, float yawDeg)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.rollDeg = rollDeg;
+    _vegaState.pitchDeg = pitchDeg;
+    _vegaState.yawDeg = yawDeg;
+}
+
+void MockLink::setVegaBaroReadings(float absPressureHpa, float pressureAltM, float relativeAltM)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.absPressureHpa = absPressureHpa;
+    _vegaState.pressureAltM = pressureAltM;
+    _vegaState.relativeAltM = relativeAltM;
+}
+
+void MockLink::setVegaSystemHealth(uint8_t mavState, int sysHlthCode, float cpuPct, float ramPct, float loopHz)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.mavState = mavState;
+    _vegaState.sysHlthCode = sysHlthCode;
+    _vegaState.cpuPct = cpuPct;
+    _vegaState.cpuPeakPct = std::max(_vegaState.cpuPeakPct, cpuPct);
+    _vegaState.ramPct = ramPct;
+    _vegaState.loopHz = loopHz;
+    _vegaState.systemHealthExplicit = true;
+}
+
+void MockLink::emitVegaStatusText(MAV_SEVERITY severity, const QString& text)
+{
+    if (!_vegaAries || !_connected || !mavlinkChannelIsSet()) {
+        return;
+    }
+
+    sendStatusTextMessage(static_cast<uint8_t>(severity), text);
+}
+
+void MockLink::emitVegaTelemetryBurst()
+{
+    if (!_vegaAries || !_connected || !mavlinkChannelIsSet()) {
+        return;
+    }
+
+    _sendHeartBeat();
+    _sendSysStatus();
+    _sendVegaAttitude();
+    _sendVegaImuAndBaro();
+    _sendVegaGpsAndGlobalPos();
+    _sendVegaServoOutputRaw();
+    _sendVegaNamedValueFloats();
+    _sendRCChannels();
+}
+
+void MockLink::setVegaTelemetrySuspended(bool suspended)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.telemetrySuspended = suspended;
+}
+
+void MockLink::setVegaGnssFix(int fixType, int satellites, double lat, double lon, double altMslM, double speedMs)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.gnssDetected = (fixType > GPS_FIX_TYPE_NO_GPS);
+    _vegaState.gnssFixValid = (fixType >= GPS_FIX_TYPE_2D_FIX);
+    _vegaState.gnssCoordsOverride = true;
+    _vegaState.gnssLat = lat;
+    _vegaState.gnssLon = lon;
+    _vegaState.gnssAltMslM = altMslM;
+    _vegaState.gnssSatellites = satellites;
+    _vegaState.gnssSpeedMs = speedMs;
+}
+
+void MockLink::setVegaDropNextCommandAck(uint16_t commandId, bool dropOnce)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.dropNextCommandAckId = dropOnce ? commandId : 0;
+}
+
+void MockLink::emitVegaDuplicateCommandAck(uint16_t commandId, uint8_t result)
+{
+    if (!_vegaAries || !_connected || !mavlinkChannelIsSet()) {
+        return;
+    }
+
+    mavlink_message_t commandAck{};
+    (void) mavlink_msg_command_ack_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel,
+                                             &commandAck, commandId, result, 0, 0, 0, 0);
+    respondWithMavlinkMessage(commandAck);
+}
+
+void MockLink::setVegaMissionDropNextRequestList(bool dropOnce)
+{
+    QMutexLocker locker(&_vegaStateMutex);
+    _vegaState.dropNextMissionRequestList = dropOnce;
+}
+
+void MockLink::emitVegaUnexpectedMissionAck(MAV_MISSION_RESULT result)
+{
+    if (!_vegaAries || !_connected || !mavlinkChannelIsSet()) {
+        return;
+    }
+
+    mavlink_message_t ackMsg{};
+    (void) mavlink_msg_mission_ack_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &ackMsg, 0,
+                                             0, static_cast<uint8_t>(result), MAV_MISSION_TYPE_MISSION, 0);
+    respondWithMavlinkMessage(ackMsg);
+}
+
+void MockLink::_processSetMessageInterval(const mavlink_command_long_t& request, uint8_t& commandResult, bool& noAck)
+{
+    noAck = false;
+    const uint16_t messageId = static_cast<uint16_t>(request.param1);
+    QMutexLocker locker(&_setMessageIntervalMutex);
+    if (_setMessageIntervalNoAckIds.contains(messageId)) {
+        noAck = true;
+        return;
+    }
+
+    if (_setMessageIntervalResults.contains(messageId)) {
+        commandResult = _setMessageIntervalResults.value(messageId);
+    } else {
+        bool accepted = false;
+        _handleCommandLongSetMessageInterval(request, accepted);
+        if (accepted) {
+            commandResult = MAV_RESULT_ACCEPTED;
+        }
+    }
+    if (commandResult == MAV_RESULT_ACCEPTED) {
+        _acceptedMessageIntervalsUs.insert(messageId, static_cast<int32_t>(request.param2));
+    }
+}
+
+void MockLink::_handleVegaRequestMessage(uint32_t messageId, const mavlink_command_long_t* versionRequest,
+                                         uint8_t& commandResult)
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+
+    switch (messageId) {
+        case MAVLINK_MSG_ID_HEARTBEAT:
+            _sendHeartBeat();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_SYS_STATUS:
+            _sendSysStatus();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_SYSTEM_TIME:
+            _sendVegaSystemTime();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_GPS_RAW_INT:
+            _sendVegaGpsRawInt();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_SCALED_IMU:
+            if (state.imuHealthy) {
+                _sendVegaScaledImu();
+                commandResult = MAV_RESULT_ACCEPTED;
+            } else {
+                commandResult = MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            break;
+        case MAVLINK_MSG_ID_RAW_IMU:
+            if (state.imuHealthy) {
+                _sendVegaRawImu();
+                commandResult = MAV_RESULT_ACCEPTED;
+            } else {
+                commandResult = MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            break;
+        case MAVLINK_MSG_ID_ATTITUDE:
+            if (state.imuHealthy) {
+                _sendVegaAttitude();
+                commandResult = MAV_RESULT_ACCEPTED;
+            } else {
+                commandResult = MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            break;
+        case MAVLINK_MSG_ID_GLOBAL_POSITION_INT:
+            _sendVegaGlobalPositionInt();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_RC_CHANNELS_RAW:
+            _sendVegaRcChannelsRaw();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_SERVO_OUTPUT_RAW:
+            _sendVegaServoOutputRaw();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_RC_CHANNELS:
+            _sendRCChannels();
+            commandResult = MAV_RESULT_ACCEPTED;
+            break;
+        case MAVLINK_MSG_ID_HIGHRES_IMU:
+            if (state.imuHealthy || state.baroHealthy) {
+                _sendVegaHighresImu();
+                commandResult = MAV_RESULT_ACCEPTED;
+            } else {
+                commandResult = MAV_RESULT_TEMPORARILY_REJECTED;
+            }
+            break;
+        case MAVLINK_MSG_ID_AUTOPILOT_VERSION: {
+            bool accepted = true;
+            const mavlink_command_long_t fallbackRequest{};
+            _handleRequestMessageAutopilotVersion(versionRequest ? *versionRequest : fallbackRequest, accepted);
+            commandResult = accepted ? MAV_RESULT_ACCEPTED : MAV_RESULT_UNSUPPORTED;
+            break;
+        }
+        default:
+            commandResult = MAV_RESULT_UNSUPPORTED;
+            break;
+    }
+}
+
+void MockLink::_sendVegaAttitude()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+    if (!state.imuHealthy) {
+        return;
+    }
+
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    mavlink_message_t msg{};
+    (void) mavlink_msg_attitude_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                          timeBootMs, qDegreesToRadians(state.rollDeg),
+                                          qDegreesToRadians(state.pitchDeg), qDegreesToRadians(state.yawDeg), 0.0f,
+                                          0.0f, 0.0f);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaHighresImu()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+    if (!state.imuHealthy && !state.baroHealthy) {
+        return;
+    }
+
+    const uint64_t timeUsec = static_cast<uint64_t>(_runningTime.elapsed()) * 1000ULL;
+    uint16_t fieldsUpdated = 0;
+    float xacc = 0.0f;
+    float yacc = 0.0f;
+    float zacc = 0.0f;
+    if (state.imuHealthy) {
+        zacc = -9.80665f;
+        fieldsUpdated |= 0x003FU;
+    }
+
+    float absPressure = 0.0f;
+    float pressureAlt = 0.0f;
+    if (state.baroHealthy) {
+        absPressure = state.absPressureHpa;
+        pressureAlt = state.pressureAltM;
+        fieldsUpdated |= (0x0200U | 0x0800U);
+    }
+
+    fieldsUpdated |= 0x1000U;
+    mavlink_message_t msg{};
+    (void) mavlink_msg_highres_imu_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                             timeUsec, xacc, yacc, zacc, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                             absPressure, 0.0f, pressureAlt, state.boardTempC, fieldsUpdated, 0);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaScaledImu()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+    if (!state.imuHealthy) {
+        return;
+    }
+
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    mavlink_message_t msg{};
+    (void) mavlink_msg_scaled_imu_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                            timeBootMs, 0, 0, -1000, 0, 0, 0, 0, 0, 0, 0);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaRawImu()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+    if (!state.imuHealthy) {
+        return;
+    }
+
+    const uint64_t timeUsec = static_cast<uint64_t>(_runningTime.elapsed()) * 1000ULL;
+    mavlink_message_t msg{};
+    (void) mavlink_msg_raw_imu_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg, timeUsec,
+                                         0, 0, -1000, 0, 0, 0, 0, 0, 0, 0, 0);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaImuAndBaro()
+{
+    _sendVegaHighresImu();
+    _sendVegaScaledImu();
+}
+
+void MockLink::_sendVegaGpsRawInt()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+
+    const uint64_t timeUsec = static_cast<uint64_t>(_runningTime.elapsed()) * 1000ULL;
+    const bool fixValid = state.gnssDetected && state.gnssFixValid;
+    const uint8_t fixType =
+        state.gnssDetected ? (fixValid ? GPS_FIX_TYPE_3D_FIX : GPS_FIX_TYPE_NO_FIX) : GPS_FIX_TYPE_NO_GPS;
+    const uint8_t satellitesVisible =
+        state.gnssDetected ? static_cast<uint8_t>(std::clamp(state.gnssSatellites, 0, 254)) : UINT8_MAX;
+    const double latDeg = state.gnssCoordsOverride ? state.gnssLat : _vehicleLatitude;
+    const double lonDeg = state.gnssCoordsOverride ? state.gnssLon : _vehicleLongitude;
+    const double altMslM = state.gnssCoordsOverride ? state.gnssAltMslM : _vehicleAltitudeAMSL;
+    const int32_t lat = fixValid ? static_cast<int32_t>(latDeg * 1E7) : 0;
+    const int32_t lon = fixValid ? static_cast<int32_t>(lonDeg * 1E7) : 0;
+    const int32_t altMslMm = fixValid ? static_cast<int32_t>(altMslM * 1000.0) : 0;
+    const uint16_t eph = fixValid ? 120 : UINT16_MAX;
+    const uint16_t vel =
+        fixValid ? static_cast<uint16_t>(std::clamp(std::lround(state.gnssSpeedMs * 100.0), 0L, 65534L)) : UINT16_MAX;
+    const uint16_t cog = fixValid ? 0 : UINT16_MAX;
+
+    mavlink_message_t msg{};
+    (void) mavlink_msg_gps_raw_int_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                             timeUsec, fixType, lat, lon, altMslMm, eph, UINT16_MAX, vel, cog,
+                                             satellitesVisible, 0, 0, 0, 0, 0, 65535);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaGlobalPositionInt()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    const bool fixValid = state.gnssDetected && state.gnssFixValid;
+    const double latDeg = state.gnssCoordsOverride ? state.gnssLat : _vehicleLatitude;
+    const double lonDeg = state.gnssCoordsOverride ? state.gnssLon : _vehicleLongitude;
+    const double altMslM = state.gnssCoordsOverride ? state.gnssAltMslM : _vehicleAltitudeAMSL;
+    const int32_t lat = fixValid ? static_cast<int32_t>(latDeg * 1E7) : 0;
+    const int32_t lon = fixValid ? static_cast<int32_t>(lonDeg * 1E7) : 0;
+    const int32_t relativeAltMm = static_cast<int32_t>(std::lround(state.relativeAltM * 1000.0));
+    const int32_t altMm = fixValid ? static_cast<int32_t>(altMslM * 1000.0) : relativeAltMm;
+    const float normalizedYaw = std::fmod(std::fmod(state.yawDeg, 360.0f) + 360.0f, 360.0f);
+    const uint16_t hdg = fixValid ? static_cast<uint16_t>(normalizedYaw * 100.0f) : UINT16_MAX;
+
+    mavlink_message_t msg{};
+    (void) mavlink_msg_global_position_int_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel,
+                                                     &msg, timeBootMs, lat, lon, altMm, relativeAltMm, 0, 0, 0, hdg);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaGpsAndGlobalPos()
+{
+    _sendVegaGpsRawInt();
+    _sendVegaGlobalPositionInt();
+}
+
+void MockLink::_sendVegaServoOutputRaw()
+{
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    mavlink_message_t msg{};
+    (void) mavlink_msg_servo_output_raw_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                                  timeBootMs, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaNamedValueFloats()
+{
+    VegaTelemetryState state;
+    {
+        QMutexLocker locker(&_vegaStateMutex);
+        state = _vegaState;
+    }
+
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    const std::pair<const char*, float> metrics[] = {
+        {"SYS_HLTH", static_cast<float>(state.sysHlthCode)},
+        {"CPU_PCT", state.cpuPct},
+        {"CPU_PEAK", state.cpuPeakPct},
+        {"RAM_PCT", state.ramPct},
+        {"STK_PEAK", state.stackPeakBytes},
+        {"TMP_BRD", state.boardTempC},
+        {"PWR_RIP", state.powerRippleMv},
+        {"LOOP_HZ", state.loopHz},
+        {"TASK_MAX", state.taskMaxUs},
+        {"T_IMU", state.tImuUs},
+        {"T_BARO", state.tBaroUs},
+        {"T_MAVRX", state.tMavRxUs},
+        {"T_MAVTX", state.tMavTxUs},
+    };
+
+    for (const auto& [metricName, metricValue] : metrics) {
+        char nameBuf[10]{};
+        (void) std::strncpy(nameBuf, metricName, sizeof(nameBuf) - 1);
+        mavlink_message_t msg{};
+        (void) mavlink_msg_named_value_float_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel,
+                                                       &msg, timeBootMs, nameBuf, metricValue);
+        respondWithMavlinkMessage(msg);
+    }
+}
+
+void MockLink::_sendVegaSystemTime()
+{
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    mavlink_message_t msg{};
+    (void) mavlink_msg_system_time_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg, 0,
+                                             timeBootMs);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendVegaRcChannelsRaw()
+{
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    mavlink_message_t msg{};
+    (void) mavlink_msg_rc_channels_raw_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                                 timeBootMs, 0, UINT16_MAX, UINT16_MAX, UINT16_MAX, UINT16_MAX,
+                                                 UINT16_MAX, UINT16_MAX, UINT16_MAX, UINT16_MAX, 255);
+    respondWithMavlinkMessage(msg);
 }
