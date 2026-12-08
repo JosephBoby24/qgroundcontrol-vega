@@ -140,7 +140,7 @@ public:
     Q_ENUM(CheckList)
 
     Q_PROPERTY(quint32 id READ id CONSTANT)
-    Q_PROPERTY(AutoPilotPlugin*     autopilotPlugin             MEMBER _autopilotPlugin                                             CONSTANT)
+    Q_PROPERTY(AutoPilotPlugin* autopilotPlugin READ autopilotPlugin NOTIFY autopilotPluginChanged)
     Q_PROPERTY(QGeoCoordinate       coordinate                  READ coordinate                                                     NOTIFY coordinateChanged)
     Q_PROPERTY(QGeoCoordinate       homePosition                READ homePosition                                                   NOTIFY homePositionChanged)
     Q_PROPERTY(QGeoCoordinate       armedPosition               READ armedPosition                                                  NOTIFY armedPositionChanged)
@@ -157,6 +157,7 @@ public:
     Q_PROPERTY(bool                 apmFirmware                 READ apmFirmware                                                    NOTIFY firmwareTypeChanged)
     Q_PROPERTY(bool                 soloFirmware                READ soloFirmware               WRITE setSoloFirmware               NOTIFY soloFirmwareChanged)
     Q_PROPERTY(bool                 genericFirmware             READ genericFirmware                                                CONSTANT)
+    Q_PROPERTY(bool vegaFirmware READ vegaFirmware NOTIFY firmwareTypeChanged)
     Q_PROPERTY(uint                 messagesReceived            READ messagesReceived                                               NOTIFY messagesReceivedChanged)
     Q_PROPERTY(uint                 messagesSent                READ messagesSent                                                   NOTIFY messagesSentChanged)
     Q_PROPERTY(uint                 messagesLost                READ messagesLost                                                   NOTIFY messagesLostChanged)
@@ -512,6 +513,8 @@ public:
     bool            px4Firmware                 () const { return _firmwareType == MAV_AUTOPILOT_PX4; }
     bool            apmFirmware                 () const { return _firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA; }
     bool            genericFirmware             () const { return !px4Firmware() && !apmFirmware(); }
+
+    bool vegaFirmware() const;
     uint            messagesReceived            () const{ return _messagesReceived; }
     uint            messagesSent                () const{ return _messagesSent; }
     uint            messagesLost                () const{ return _messagesLost; }
@@ -790,6 +793,7 @@ signals:
     void defaultCruiseSpeedChanged      (double cruiseSpeed);
     void defaultHoverSpeedChanged       (double hoverSpeed);
     void firmwareTypeChanged            ();
+    void autopilotPluginChanged();
     void vehicleTypeChanged             ();
     void hobbsMeterChanged              ();
     void capabilitiesKnownChanged       (bool capabilitiesKnown);
@@ -945,6 +949,9 @@ private:
     /// Called by VehicleLinkManager when all links are removed.
     /// Stops command processing timers to prevent callbacks during vehicle destruction.
     void _stopCommandProcessing();
+
+    /// Re-evaluates FirmwarePlugin and AutoPilotPlugin after AUTOPILOT_VERSION arrives.
+    void _refreshFirmwarePlugin();
 
     quint32 _systemID;                      ///< Mavlink system id
     int     _defaultComponentId;

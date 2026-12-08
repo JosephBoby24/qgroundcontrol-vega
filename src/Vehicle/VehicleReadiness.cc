@@ -34,6 +34,13 @@ VehicleReadiness::VehicleReadiness(Vehicle* vehicle)
     if (autopilotPlugin) {
         connect(autopilotPlugin, &AutoPilotPlugin::setupCompleteChanged, this, &VehicleReadiness::update);
     }
+    connect(_vehicle, &Vehicle::autopilotPluginChanged, this, [this]() {
+        AutoPilotPlugin* const newPlugin = _vehicle->autopilotPlugin();
+        if (newPlugin) {
+            connect(newPlugin, &AutoPilotPlugin::setupCompleteChanged, this, &VehicleReadiness::update);
+        }
+        update();
+    });
 
     AppSettings* const appSettings = SettingsManager::instance()->appSettings();
     connect(appSettings->useChecklist(), &Fact::rawValueChanged, this, &VehicleReadiness::update);

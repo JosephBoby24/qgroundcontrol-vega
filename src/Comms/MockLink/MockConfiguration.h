@@ -57,6 +57,7 @@ public:
         OptionFtpCapability       = 1 << 7,
         OptionNoRadioStatus       = 1 << 8,
         OptionCompanionParams = 1 << 9,
+        OptionVegaAries = 1 << 10,
     };
     Q_DECLARE_FLAGS(Options, Option)
     Q_FLAG(Options)
@@ -268,6 +269,12 @@ public:
 
     void setCompanionParams(bool companionParams) { _companionParams = companionParams; }
 
+    // Test-only: when true, configures MockLink to emulate a VEGA ARIES flight controller
+    // (MAV_AUTOPILOT_GENERIC + AUTOPILOT_VERSION "ARIES020" + VEGA RAM parameters). Not persisted.
+    bool vegaAries() const { return _vegaAries; }
+
+    void setVegaAries(bool vegaAries) { _vegaAries = vegaAries; }
+
 signals:
     void firmwareChanged();
     void vehicleChanged();
@@ -319,6 +326,7 @@ private:
     bool _ftpCapability = false;
     bool _sendRadioStatus = true;
     bool _companionParams = false;
+    bool _vegaAries = false;
 
     // Camera capability flags (defaults match current Camera 1 configuration)
     bool _cameraCaptureVideo = true;

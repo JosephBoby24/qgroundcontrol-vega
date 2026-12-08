@@ -22,3 +22,4 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_
 # ----------------------------------------------------------------------------
 add_subdirectory(APM)
 add_subdirectory(PX4)
+add_subdirectory(VEGA)

@@ -58,6 +58,7 @@
 #include "TerrainProtocolHandler.h"
 #include "TerrainQueryCoordinator.h"
 #include "TrajectoryPoints.h"
+#include "VEGAFirmwarePlugin.h"
 #include "VehicleClockFactGroup.h"
 #include "VehicleDistanceSensorFactGroup.h"
 #include "VehicleEFIFactGroup.h"
@@ -225,7 +226,7 @@ void Vehicle::stopTrackingFirmwareVehicleTypeChanges(void)
 
 void Vehicle::_commonInit(LinkInterface* link)
 {
-    _firmwarePlugin = FirmwarePluginManager::instance()->firmwarePluginForAutopilot(_firmwareType, _vehicleType);
+    _firmwarePlugin = FirmwarePluginManager::instance()->firmwarePluginForVehicle(this);
 
     connect(_firmwarePlugin, &FirmwarePlugin::toolIndicatorsChanged, this, &Vehicle::toolIndicatorsChanged);
 
@@ -511,8 +512,52 @@ void Vehicle::_offlineHoverSpeedSettingChanged(QVariant value)
     emit defaultHoverSpeedChanged(_defaultHoverSpeed);
 }
 
+bool Vehicle::vegaFirmware() const
+{
+    return VEGAFirmwarePlugin::isVegaAriesVehicle(this);
+}
+
+void Vehicle::_refreshFirmwarePlugin()
+{
+    FirmwarePlugin* const newPlugin = FirmwarePluginManager::instance()->firmwarePluginForVehicle(this);
+    if (!newPlugin || newPlugin == _firmwarePlugin) {
+        return;
+    }
+
+    if (_firmwarePlugin) {
+        disconnect(_firmwarePlugin, &FirmwarePlugin::toolIndicatorsChanged, this, &Vehicle::toolIndicatorsChanged);
+    }
+
+    _firmwarePlugin = newPlugin;
+    connect(_firmwarePlugin, &FirmwarePlugin::toolIndicatorsChanged, this, &Vehicle::toolIndicatorsChanged);
+
+    AutoPilotPlugin* const oldAutopilotPlugin = _autopilotPlugin;
+    _autopilotPlugin = _firmwarePlugin->autopilotPlugin(this);
+    if (_autopilotPlugin) {
+        _autopilotPlugin->setParent(this);
+    }
+
+    _firmwarePlugin->initializeVehicle(this);
+    for (auto& factName : factNames()) {
+        if (Fact* const fact = getFact(factName)) {
+            _firmwarePlugin->adjustMetaData(_vehicleType, fact->metaData());
+        }
+    }
+
+    emit autopilotPluginChanged();
+    emit firmwareTypeChanged();
+    emit toolIndicatorsChanged();
+
+    if (oldAutopilotPlugin) {
+        oldAutopilotPlugin->deleteLater();
+    }
+}
+
 QString Vehicle::firmwareTypeString() const
 {
+    if (vegaFirmware()) {
+        return QStringLiteral("VEGA ARIES");
+    }
     return QGCMAVLink::firmwareClassToString(_firmwareType);
 }
 

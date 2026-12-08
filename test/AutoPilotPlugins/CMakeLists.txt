@@ -33,6 +33,8 @@ target_sources(
 
 target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/PX4)
 
+add_subdirectory(VEGA)
+
 add_qgc_test(AirframeComponentAirframesTest LABELS Unit)
 add_qgc_test(APMMotorIdentificationControllerTest LABELS Integration Vehicle)
 add_qgc_test(APMFreshFlashParamsTest LABELS Integration Vehicle TIMEOUT ${QGC_TEST_TIMEOUT_EXTENDED})
@@ -45,3 +47,4 @@ add_qgc_test(PX4SummaryItemsTest LABELS Integration Vehicle)
 add_qgc_test(SensorsComponentControllerTest LABELS Unit)
 add_qgc_test(PX4SerialPortConfigTest LABELS Unit)
 add_qgc_test(PX4SerialPortsControllerTest LABELS Integration Vehicle StockUI)
+add_qgc_test(VEGAPluginTest LABELS Integration Vehicle)

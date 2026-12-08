@@ -260,6 +260,26 @@ public:
     /// Change a float parameter value directly on MockLink (for testing cache invalidation)
     void setMockParamValue(int componentId, const QString &paramName, float value);
 
+    /// VEGA Phase 2 simulation and fault-injection helpers
+    void simulateVegaReboot();
+
+    void setVegaOutOfOrderParamStream(bool outOfOrder) { _vegaOutOfOrderParamStream = outOfOrder; }
+
+    void setVegaDuplicateParamStreamIndex(int duplicateIndex)
+    {
+        _vegaDuplicateParamStreamIndex = duplicateIndex;
+        _vegaDuplicateParamEmitted = false;
+    }
+
+    void setVegaParamSetDelayedAckMs(int delayMs) { _vegaParamSetDelayedAckMs = delayMs; }
+
+    void setVegaParamSetDuplicateAck(bool duplicate) { _vegaParamSetDuplicateAck = duplicate; }
+
+    void setVegaParamSetWrongTypeAck(bool wrongType) { _vegaParamSetWrongTypeAck = wrongType; }
+
+    void emitVegaSyntheticParamValue(const QString& paramName, qint32 value,
+                                     MAV_PARAM_TYPE paramType = MAV_PARAM_TYPE_INT32);
+
     /// Simulates ArduPilot streaming MAG_CAL_REPORT(MAG_CAL_FAILED) after a failed onboard
     /// compass cal. Like real ArduPilot, the failed report keeps streaming until
     /// MAV_CMD_DO_CANCEL_MAG_CAL is received; MAV_CMD_DO_START_MAG_CAL does not stop it.
@@ -308,6 +328,10 @@ public:
     static MockLink *startMockLink(MockConfiguration *mockConfig) { return _startMockLink(mockConfig); }
     static MockLink *startPX4MockLinkWithMission(MockConfiguration::Options options = MockConfiguration::OptionNone, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone);
     static MockLink *startGenericMockLink(MockConfiguration::Options options = MockConfiguration::OptionNone, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone, MockConfiguration::VideoStreamType videoStreamType = MockConfiguration::VideoStreamNone);
+    static MockLink* startVegaAriesMockLink(
+        MockConfiguration::Options options = MockConfiguration::OptionNone,
+        MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone,
+        MockConfiguration::VideoStreamType videoStreamType = MockConfiguration::VideoStreamNone);
     static MockLink *startNoInitialConnectMockLink(MockConfiguration::Options options = MockConfiguration::OptionNone, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone);
     static MockLink *startAPMArduCopterMockLink(MockConfiguration::Options options = MockConfiguration::OptionNone, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone, MockConfiguration::VideoStreamType videoStreamType = MockConfiguration::VideoStreamNone);
     static MockLink *startAPMArduPlaneMockLink(MockConfiguration::Options options = MockConfiguration::OptionNone, MockConfiguration::FailureMode_t failureMode = MockConfiguration::FailNone, MockConfiguration::VideoStreamType videoStreamType = MockConfiguration::VideoStreamNone);
@@ -371,6 +395,9 @@ private:
     float _floatUnionForParam(int componentId, const QString &paramName);
     uint32_t _computeParamHash(int componentId) const;
     void _setParamFloatUnionIntoMap(int componentId, const QString &paramName, float paramFloat);
+    void _loadVegaParamBounds();
+    bool _validateVegaParamSet(const QString& paramName, qint32 value, QString& outRejectReason) const;
+    int _vegaParamIndex(int componentId, const QString& paramName) const;
 
     /// Handle incoming bytes which are meant to be interpreted by the NuttX shell
     void _handleIncomingNSHBytes(const char *bytes, int cBytes);
@@ -476,6 +503,7 @@ private:
     const bool _ftpCapability = false;  ///< Test-only: advertise MAV_PROTOCOL_CAPABILITY_FTP
     const bool _sendRadioStatusEnabled = true; ///< Stream RADIO_STATUS at 1Hz (marks the link as a radio link)
     const bool _companionParams = _mockConfig->companionParams();  ///< Test-only: companion param component
+    const bool _vegaAries = _mockConfig->vegaAries();  ///< Test-only: emulate VEGA ARIES identity and telemetry
     const quint32 _vehicleSystemId = 0;
     const QGeoCoordinate _homeCoordinate = MockConfiguration::homeCoordinate(_mockConfig->homeLocationEnum());
     const double _defaultVehicleLatitude = _homeCoordinate.latitude();
@@ -653,6 +681,24 @@ private:
     QMap<uint32_t, mavlink_message_t> _lastReceivedMavlinkMessageMap;
     QMap<int, QMap<QString, QVariant>> _mapParamName2Value;
     QMap<int, QMap<QString, MAV_PARAM_TYPE>> _mapParamName2MavParamType;
+
+    struct VegaParamBounds
+    {
+        qint32 min = 0;
+        qint32 max = 0;
+        qint32 defaultValue = 0;
+        bool readOnly = false;
+    };
+
+    QStringList _vegaParamOrder;
+    QMap<QString, QVariant> _vegaDefaultParamValues;
+    QHash<QString, VegaParamBounds> _vegaParamBounds;
+    bool _vegaOutOfOrderParamStream = false;
+    int _vegaDuplicateParamStreamIndex = -1;
+    bool _vegaDuplicateParamEmitted = false;
+    int _vegaParamSetDelayedAckMs = 0;
+    bool _vegaParamSetDuplicateAck = false;
+    bool _vegaParamSetWrongTypeAck = false;
     /// PX4 only streams parameters a module has looked up. These autopilot int32 parameters exist on the vehicle
     /// but are left out of the parameter list, while reads and writes by name are still answered.
     QMap<QString, int32_t> _px4UnusedParams;

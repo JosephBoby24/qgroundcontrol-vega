@@ -60,6 +60,7 @@ qt_add_resources(
     FILES
         GenericMockLink.params
         PX4MockLink.params
+        VegaMockLink.params
         MockLink.General.MetaData.json
         MockLink.General.MetaData.json.xz
         MockLink.Parameter.MetaData.json.xz

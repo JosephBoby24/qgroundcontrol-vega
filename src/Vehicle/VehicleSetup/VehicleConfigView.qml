@@ -26,6 +26,7 @@ Rectangle {
     readonly property string    _armedVehicleText:  qsTr("This operation cannot be performed while the vehicle is armed.")
 
     property var    _activeVehicle:                 QGroundControl.multiVehicleManager.activeVehicle
+    readonly property bool _isVegaVehicle:          _activeVehicle ? _activeVehicle.vegaFirmware : false
     property bool   _vehicleArmed:                  _activeVehicle ? _activeVehicle.armed : false
     property string _messagePanelText:              qsTr("missing message panel text")
     property bool   _fullParameterVehicleAvailable: _activeVehicle && QGroundControl.multiVehicleManager.parameterReadyVehicleAvailable && !_activeVehicle.parameterManager.missingParameters
@@ -376,10 +377,12 @@ Rectangle {
         color:              qgcPal.windowPanel
         border.color:       qgcPal.borderSubtle
         radius:             ScreenTools.defaultBorderRadius
+        visible:            !vehicleConfigView._isVegaVehicle
     }
 
     ColumnLayout {
         id:                 leftPanel
+        visible:            !vehicleConfigView._isVegaVehicle
         width:              Math.max(buttonColumn.implicitWidth, _fullListWidth, ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelWidth * 22)
         anchors.topMargin:  _verticalMargin * 1.5
         anchors.bottomMargin: _verticalMargin * 1.5
@@ -615,6 +618,7 @@ Rectangle {
     Loader {
         id:                     panelLoader
         objectName:             "vehicleConfig_panelLoader"
+        visible:                !vehicleConfigView._isVegaVehicle
         anchors.topMargin:      _verticalMargin
         anchors.bottomMargin:   _verticalMargin
         anchors.leftMargin:     _horizontalMargin * 4
@@ -637,5 +641,20 @@ Rectangle {
         }
 
         property var vehicleComponent
+    }
+
+    Loader {
+        id:                     vegaConfigLoader
+        objectName:             "vehicleConfig_vegaLoader"
+        anchors.fill:           parent
+        active:                 vehicleConfigView._isVegaVehicle
+        visible:                vehicleConfigView._isVegaVehicle
+        source:                 active ? "qrc:/qml/QGroundControl/AutoPilotPlugins/VEGA/VEGAVehicleConfigView.qml" : ""
+
+        onLoaded: {
+            if (item) {
+                item.activeVehicle = Qt.binding(function() { return vehicleConfigView._activeVehicle })
+            }
+        }
     }
 }

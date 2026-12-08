@@ -5,6 +5,7 @@
 #include "QGCMAVLink.h"
 
 class FirmwarePlugin;
+class Vehicle;
 
 class FirmwarePluginFactory : public QObject
 {
@@ -19,6 +20,21 @@ public:
     ///     @param vehicleType Vehicle type of autopilot to return plugin for.
     /// @return Singleton FirmwarePlugin instance for the specified MAV_AUTOPILOT.
     virtual FirmwarePlugin *firmwarePluginForAutopilot(MAV_AUTOPILOT autopilotType, MAV_TYPE vehicleType) = 0;
+
+    /// Returns true if this factory specifically claims the given live Vehicle based on confirmed
+    /// identity beyond MAV_AUTOPILOT alone. Default returns false.
+    virtual bool matchesVehicle(const Vehicle* vehicle) const
+    {
+        Q_UNUSED(vehicle);
+        return false;
+    }
+
+    /// Returns appropriate plugin for a vehicle claimed via matchesVehicle(). Default returns nullptr.
+    virtual FirmwarePlugin* firmwarePluginForVehicle(const Vehicle* vehicle)
+    {
+        Q_UNUSED(vehicle);
+        return nullptr;
+    }
 
     /// @return List of firmware classes this plugin supports.
     virtual QList<QGCMAVLink::FirmwareClass_t> supportedFirmwareClasses() const = 0;

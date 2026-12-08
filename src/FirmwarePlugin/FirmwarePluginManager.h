@@ -6,6 +6,7 @@
 
 class FirmwarePlugin;
 class FirmwarePluginFactory;
+class Vehicle;
 
 /// \brief FirmwarePluginManager is a singleton which is used to return the correct FirmwarePlugin for a MAV_AUTOPILOT type.
 ///
@@ -45,6 +46,10 @@ public:
     ///     @param vehicleType Vehicle type to return plugin for.
     /// @return Singleton FirmwarePlugin instance for the specified MAV_AUTOPILOT.
     FirmwarePlugin *firmwarePluginForAutopilot(MAV_AUTOPILOT firmwareType, MAV_TYPE vehicleType);
+
+    /// Returns appropriate plugin for a specific Vehicle, checking vehicle-identity factories first
+    /// and falling back to firmwarePluginForAutopilot().
+    FirmwarePlugin* firmwarePluginForVehicle(const Vehicle* vehicle);
 
 private:
     FirmwarePluginFactory *_findPluginFactory(QGCMAVLink::FirmwareClass_t firmwareClass);

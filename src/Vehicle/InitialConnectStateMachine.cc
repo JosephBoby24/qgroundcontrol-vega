@@ -297,6 +297,7 @@ void InitialConnectStateMachine::_handleAutopilotVersionSuccess(const mavlink_me
     emit vehicle()->gitHashChanged(vehicle()->_gitHash);
 
     vehicle()->_setCapabilities(autopilotVersion.capabilities);
+    vehicle()->_refreshFirmwarePlugin();
 }
 
 void InitialConnectStateMachine::_handleAutopilotVersionFailure()

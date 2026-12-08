@@ -1,0 +1,55 @@
+# ============================================================================
+# VEGA AutoPilot Plugin
+# VEGA ARIES vehicle setup, capability model, and configuration pages
+# ============================================================================
+
+target_sources(
+    ${CMAKE_PROJECT_NAME}
+    PRIVATE
+        VEGAAutoPilotPlugin.cc
+        VEGAAutoPilotPlugin.h
+        VEGACapabilityModel.cc
+        VEGACapabilityModel.h
+        VEGAParameterController.cc
+        VEGAParameterController.h
+        VEGAVehicleComponent.cc
+        VEGAVehicleComponent.h
+)
+
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+qt_add_library(AutoPilotPluginsVEGAModule STATIC)
+
+set_source_files_properties(
+    VEGATheme.qml
+    PROPERTIES
+        QT_QML_SINGLETON_TYPE TRUE
+)
+
+qt_add_qml_module(
+    AutoPilotPluginsVEGAModule
+    URI QGroundControl.AutoPilotPlugins.VEGA
+    VERSION 1.0
+    RESOURCE_PREFIX /qml
+    QML_FILES
+        VEGACard.qml
+        VEGAFirmwarePage.qml
+        VEGAFlightModesPage.qml
+        VEGAFramePage.qml
+        VEGAKeyValueRow.qml
+        VEGAMotorsPage.qml
+        VEGAPageHeader.qml
+        VEGAPageShell.qml
+        VEGAParametersPage.qml
+        VEGAPhaseNoticeBanner.qml
+        VEGAPowerPage.qml
+        VEGARadioPage.qml
+        VEGASafetyPage.qml
+        VEGASensorsPage.qml
+        VEGAStatusBadge.qml
+        VEGASummaryPage.qml
+        VEGATheme.qml
+        VEGATuningPage.qml
+        VEGAVehicleConfigView.qml
+    NO_PLUGIN
+)

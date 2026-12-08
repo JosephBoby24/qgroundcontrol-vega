@@ -1,0 +1,20 @@
+#pragma once
+
+#include "VehicleConfigUITestBase.h"
+
+/// UI integration tests covering the 11 VEGA ARIES setup sections, Phase 2
+/// parameter browser/filtering/validation/retry flows, confirmed RAM-only
+/// frame configuration, and stock fallback for non-VEGA generic autopilots.
+class VEGAVehicleConfigUITest : public VehicleConfigUITestBase
+{
+    Q_OBJECT
+
+public:
+    VEGAVehicleConfigUITest() = default;
+
+private slots:
+    void _testVegaConfigAllElevenSections();
+    void _testGenericVehicleUsesStockConfigView();
+    void _testVegaParameterBrowserAndFiltering();
+    void _testVegaFrameConfigurationUI();
+};

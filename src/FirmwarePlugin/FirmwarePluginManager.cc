@@ -1,9 +1,11 @@
 #include "FirmwarePluginManager.h"
+
+#include <QtCore/QGlobalStatic>
+
 #include "FirmwarePlugin.h"
 #include "FirmwarePluginFactory.h"
 #include "QGCLoggingCategory.h"
-
-#include <QtCore/QGlobalStatic>
+#include "Vehicle.h"
 
 QGC_LOGGING_CATEGORY(FirmwarePluginManagerLog, "FirmwarePlugin.FirmwarePluginManager");
 
@@ -89,6 +91,24 @@ FirmwarePlugin *FirmwarePluginManager::firmwarePluginForAutopilot(MAV_AUTOPILOT 
     }
 
     return plugin;
+}
+
+FirmwarePlugin* FirmwarePluginManager::firmwarePluginForVehicle(const Vehicle* vehicle)
+{
+    if (!vehicle) {
+        return firmwarePluginForAutopilot(MAV_AUTOPILOT_GENERIC, MAV_TYPE_GENERIC);
+    }
+
+    const QList<FirmwarePluginFactory*> factoryList = FirmwarePluginFactoryRegister::instance()->pluginFactories();
+    for (FirmwarePluginFactory* factory : factoryList) {
+        if (factory && factory->matchesVehicle(vehicle)) {
+            if (FirmwarePlugin* const plugin = factory->firmwarePluginForVehicle(vehicle)) {
+                return plugin;
+            }
+        }
+    }
+
+    return firmwarePluginForAutopilot(vehicle->firmwareType(), vehicle->vehicleType());
 }
 
 FirmwarePluginFactory *FirmwarePluginManager::_findPluginFactory(QGCMAVLink::FirmwareClass_t firmwareClass)

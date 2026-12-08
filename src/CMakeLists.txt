@@ -151,6 +151,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 # ----------------------------------------------------------------------------
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE AutoPilotPluginsAPMModule)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE AutoPilotPluginsPX4Module)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE AutoPilotPluginsVEGAModule)
 
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE Viewer3DModule)
 

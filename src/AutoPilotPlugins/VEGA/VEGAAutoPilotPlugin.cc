@@ -1,0 +1,50 @@
+#include "VEGAAutoPilotPlugin.h"
+
+#include <array>
+
+#include "QGCLoggingCategory.h"
+#include "VEGACapabilityModel.h"
+#include "VEGAParameterController.h"
+#include "VEGAVehicleComponent.h"
+#include "Vehicle.h"
+
+QGC_LOGGING_CATEGORY(VEGAAutoPilotPluginLog, "AutoPilotPlugins.VEGA.VEGAAutoPilotPlugin")
+
+VEGAAutoPilotPlugin::VEGAAutoPilotPlugin(Vehicle* vehicle, QObject* parent)
+    : AutoPilotPlugin(vehicle, parent)
+    , _capabilities(new VEGACapabilityModel(vehicle, this))
+    , _parameterController(new VEGAParameterController(vehicle, this))
+{
+    qCDebug(VEGAAutoPilotPluginLog) << this;
+}
+
+VEGAAutoPilotPlugin::~VEGAAutoPilotPlugin()
+{
+    qCDebug(VEGAAutoPilotPluginLog) << this;
+}
+
+const QVariantList& VEGAAutoPilotPlugin::vehicleComponents()
+{
+    if (_components.isEmpty() && _vehicle) {
+        static constexpr std::array<VEGAVehicleComponent::Section, 8> kSections = {
+            VEGAVehicleComponent::Section::Frame,       VEGAVehicleComponent::Section::Radio,
+            VEGAVehicleComponent::Section::FlightModes, VEGAVehicleComponent::Section::Sensors,
+            VEGAVehicleComponent::Section::Power,       VEGAVehicleComponent::Section::Motors,
+            VEGAVehicleComponent::Section::Safety,      VEGAVehicleComponent::Section::Tuning,
+        };
+
+        for (const VEGAVehicleComponent::Section section : kSections) {
+            auto* const component = new VEGAVehicleComponent(section, _vehicle, this, this);
+            component->setupTriggerSignals();
+            _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(component)));
+        }
+    }
+
+    return _components;
+}
+
+QString VEGAAutoPilotPlugin::prerequisiteSetup(VehicleComponent* component) const
+{
+    Q_UNUSED(component);
+    return {};
+}
