@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl
@@ -149,7 +148,7 @@ Rectangle {
             id: navScroll
             objectName: "vegaConfig_navFlickable"
             Layout.fillHeight: true
-            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 23.5
+            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 27
             contentWidth: width
             contentHeight: navColumn.implicitHeight + ScreenTools.defaultFontPixelHeight
             flickableDirection: Flickable.VerticalFlick
