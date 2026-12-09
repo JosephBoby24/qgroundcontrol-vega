@@ -32,11 +32,20 @@ Grab the latest stable build for your platform, or see all assets on the
 [releases page](https://github.com/mavlink/QGroundControl/releases/latest):
 
 <p align="center">
+  <a href="https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.1/VEGA-QGroundControl-Setup-x64.exe"><img src="https://img.shields.io/badge/Windows_VEGA-v5.2.0--vega.1-0078D6?logo=windows&logoColor=white" alt="Windows VEGA Installer"></a>
   <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl-installer-AMD64.exe"><img src="https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white" alt="Windows"></a>
   <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl.dmg"><img src="https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white" alt="macOS"></a>
   <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl-x86_64.AppImage"><img src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black" alt="Linux (AppImage)"></a>
   <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl.apk"><img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android"></a>
 </p>
+
+## VEGA ARIES Windows Release
+
+Standalone Windows x64 installer (no Qt, Visual Studio, CMake, or GStreamer setup required):
+
+- **Installer Download**: [VEGA-QGroundControl-Setup-x64.exe](https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.1/VEGA-QGroundControl-Setup-x64.exe) ([Release v5.2.0-vega.1](https://github.com/dennis-sabu/qgroundcontrol-vega/releases/tag/v5.2.0-vega.1))
+- **SHA-256 Checksum**: [VEGA-QGroundControl-Setup-x64.exe.sha256](https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.1/VEGA-QGroundControl-Setup-x64.exe.sha256) (`e22188600d40e751e6f153b0f223b97ead00df6c4b9927a9febee246989a3959`)
+- **Installation & Verification Guide**: [docs/VEGA_WINDOWS_RELEASE.md](docs/VEGA_WINDOWS_RELEASE.md)
 
 ## Links
 
