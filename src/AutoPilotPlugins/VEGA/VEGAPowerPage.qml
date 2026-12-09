@@ -48,10 +48,10 @@ VEGAPageShell {
     VEGAPhaseNoticeBanner {
         objectName: "vegaPower_unsupportedNote"
         Layout.fillWidth: true
+        tagLabel: qsTr("Hardware Limit")
         title: qsTr("Voltage-Only Hardware — Current, SoC & Battery Params Unsupported")
         message: qsTr("VEGA ARIES v3.0 has no current shunt/INA219 and never emits BATTERY_STATUS (147). SYS_STATUS reports ADC divider voltage (>= 0.50 V valid; UINT16_MAX invalid), current_battery = -1, and battery_remaining = 255. No battery or failsafe parameters exist in sensor_compat.c.")
         accentColor: VEGATheme.muted
-        backgroundColor: VEGATheme.mutedSubtle
     }
 
     VEGACard {
@@ -61,92 +61,40 @@ VEGAPageShell {
         showBadge: true
         badgeState: root._hasCaps ? root.capabilities.batteryState : VEGACapabilityModel.Unknown
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Measured Battery Voltage (ADC 4x Divider)")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
+        VEGAKeyValueRow {
+            label: qsTr("Measured Battery Voltage (ADC 4x Divider)")
+            detail: root._hasCaps ? root.capabilities.batteryDetail : qsTr("Awaiting SYS_STATUS battery telemetry")
+            valueObjectName: "vegaPower_voltageValue"
+            value: {
+                if (root._hasTelemetry && root.telemetry.batteryVoltageValid) {
+                    return qsTr("%1 V").arg(root.telemetry.batteryVoltageV.toFixed(2))
                 }
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: root._hasCaps ? root.capabilities.batteryDetail : qsTr("Awaiting SYS_STATUS battery telemetry")
-                    color: VEGATheme.muted
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
+                if (root._hasCaps && root.capabilities.batteryVoltageKnown) {
+                    return qsTr("%1 V").arg(root.capabilities.batteryVoltageV.toFixed(2))
                 }
+                return qsTr("Unavailable")
             }
-
-            QGCLabel {
-                objectName: "vegaPower_voltageValue"
-                text: {
-                    if (root._hasTelemetry && root.telemetry.batteryVoltageValid) {
-                        return qsTr("%1 V").arg(root.telemetry.batteryVoltageV.toFixed(2))
-                    }
-                    if (root._hasCaps && root.capabilities.batteryVoltageKnown) {
-                        return qsTr("%1 V").arg(root.capabilities.batteryVoltageV.toFixed(2))
-                    }
-                    return qsTr("Unavailable")
-                }
-                color: ((root._hasTelemetry && root.telemetry.batteryVoltageValid) ||
-                        (root._hasCaps && root.capabilities.batteryVoltageKnown))
-                           ? VEGATheme.accent
-                           : VEGATheme.muted
-                font.pointSize: ScreenTools.defaultFontPointSize
-                font.bold: true
-                horizontalAlignment: Text.AlignRight
-            }
-
-            VEGAStatusBadge {
-                objectName: "vegaPower_voltageBadge"
-                capabilityState: root._hasCaps ? root.capabilities.batteryState : VEGACapabilityModel.Unknown
-            }
+            valueColor: ((root._hasTelemetry && root.telemetry.batteryVoltageValid) ||
+                         (root._hasCaps && root.capabilities.batteryVoltageKnown))
+                            ? VEGATheme.accent
+                            : VEGATheme.muted
+            showBadge: true
+            badgeObjectName: "vegaPower_voltageBadge"
+            badgeState: root._hasCaps ? root.capabilities.batteryState : VEGACapabilityModel.Unknown
+            showDivider: true
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Power Rail Ripple (PWR_RIP)")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Peak-to-peak ripple reported via NAMED_VALUE_FLOAT PWR_RIP")
-                    color: VEGATheme.muted
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            QGCLabel {
-                objectName: "vegaPower_rippleValue"
-                text: (root._hasTelemetry && root.telemetry.powerRippleValid)
-                          ? qsTr("%1 mV").arg(root.telemetry.powerRippleMv.toFixed(1))
-                          : qsTr("Unavailable")
-                color: (root._hasTelemetry && root.telemetry.powerRippleValid)
-                           ? VEGATheme.textPrimary
-                           : VEGATheme.muted
-                font.pointSize: ScreenTools.defaultFontPointSize
-                font.bold: true
-                horizontalAlignment: Text.AlignRight
-            }
+        VEGAKeyValueRow {
+            label: qsTr("Power Rail Ripple (PWR_RIP)")
+            detail: qsTr("Peak-to-peak ripple reported via NAMED_VALUE_FLOAT PWR_RIP")
+            valueObjectName: "vegaPower_rippleValue"
+            value: (root._hasTelemetry && root.telemetry.powerRippleValid)
+                       ? qsTr("%1 mV").arg(root.telemetry.powerRippleMv.toFixed(1))
+                       : qsTr("Unavailable")
+            valueColor: (root._hasTelemetry && root.telemetry.powerRippleValid)
+                            ? VEGATheme.textPrimary
+                            : VEGATheme.muted
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -155,6 +103,7 @@ VEGAPageShell {
                        ? root._adcPollEntry.confirmedDisplayValue
                        : qsTr("Unavailable")
             detail: qsTr("12-bit 3.3 V ADC with 4.0x divider (13.20 V full-scale)")
+            showDivider: false
         }
     }
 
@@ -163,54 +112,36 @@ VEGAPageShell {
         title: qsTr("Firmware power_mon Threshold Reference (QGC View)")
         subtitle: qsTr("Compile-time thresholds from health/power_mon.h compared against live voltage and ripple")
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Live Threshold Classification")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: root._hasTelemetry
-                              ? root.telemetry.powerHealthDetail
-                              : qsTr("Awaiting SYS_STATUS power telemetry")
-                    color: VEGATheme.muted
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            VEGAStatusBadge {
-                objectName: "vegaPower_thresholdStatusBadge"
-                capabilityState: root._hasTelemetry
-                                     ? root._powerHealthToCapState(root.telemetry.powerHealthState)
-                                     : VEGACapabilityModel.Unknown
-                labelOverride: root._hasTelemetry ? root.telemetry.powerHealthLabel : ""
-            }
+        VEGAKeyValueRow {
+            label: qsTr("Live Threshold Classification")
+            detail: root._hasTelemetry
+                        ? root.telemetry.powerHealthDetail
+                        : qsTr("Awaiting SYS_STATUS power telemetry")
+            showBadge: true
+            badgeObjectName: "vegaPower_thresholdStatusBadge"
+            badgeState: root._hasTelemetry
+                            ? root._powerHealthToCapState(root.telemetry.powerHealthState)
+                            : VEGACapabilityModel.Unknown
+            badgeLabel: root._hasTelemetry ? root.telemetry.powerHealthLabel : ""
+            showDivider: true
         }
 
         VEGAKeyValueRow {
             label: qsTr("Warning Low / Critical Low Voltage")
             value: qsTr("10.50 V / 9.90 V")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
             label: qsTr("Warning High / Critical High Voltage")
             value: qsTr("12.75 V / 13.05 V")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
             label: qsTr("Maximum Ripple Threshold")
             value: qsTr("600 mV")
+            showDivider: false
         }
     }
 
@@ -221,73 +152,31 @@ VEGAPageShell {
         showBadge: true
         badgeState: VEGACapabilityModel.Unsupported
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Battery Current (A) & Consumed (mAh)")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("SYS_STATUS.current_battery = -1 (no current shunt / INA219)")
-                    color: VEGATheme.muted
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            VEGAStatusBadge {
-                objectName: "vegaPower_currentBadge"
-                capabilityState: (root._hasCaps && root.capabilities.batteryCurrentKnown)
-                                     ? VEGACapabilityModel.Available
-                                     : VEGACapabilityModel.Unsupported
-            }
+        VEGAKeyValueRow {
+            label: qsTr("Battery Current (A) & Consumed (mAh)")
+            detail: qsTr("SYS_STATUS.current_battery = -1 (no current shunt / INA219)")
+            showBadge: true
+            badgeObjectName: "vegaPower_currentBadge"
+            badgeState: (root._hasCaps && root.capabilities.batteryCurrentKnown)
+                            ? VEGACapabilityModel.Available
+                            : VEGACapabilityModel.Unsupported
+            showDivider: true
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Remaining Capacity (%) / Power (W) / Cell Voltages")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("SYS_STATUS.battery_remaining = 255; BATTERY_STATUS (147) not emitted")
-                    color: VEGATheme.muted
-                    font.pointSize: ScreenTools.smallFontPointSize
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            VEGAStatusBadge {
-                objectName: "vegaPower_percentBadge"
-                capabilityState: (root._hasCaps && root.capabilities.batteryPercentKnown)
-                                     ? VEGACapabilityModel.Available
-                                     : VEGACapabilityModel.Unsupported
-            }
+        VEGAKeyValueRow {
+            label: qsTr("Remaining Capacity (%) / Power (W) / Cell Voltages")
+            detail: qsTr("SYS_STATUS.battery_remaining = 255; BATTERY_STATUS (147) not emitted")
+            showBadge: true
+            badgeObjectName: "vegaPower_percentBadge"
+            badgeState: (root._hasCaps && root.capabilities.batteryPercentKnown)
+                            ? VEGACapabilityModel.Available
+                            : VEGACapabilityModel.Unsupported
+            showDivider: false
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 text: qsTr("Calibrate Voltage Divider")
@@ -302,8 +191,6 @@ VEGAPageShell {
             VEGAStatusBadge {
                 capabilityState: VEGACapabilityModel.Unsupported
             }
-
-            Item { Layout.fillWidth: true }
         }
     }
 }

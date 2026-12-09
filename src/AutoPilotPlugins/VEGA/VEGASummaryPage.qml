@@ -20,16 +20,97 @@ VEGAPageShell {
                                          : (root.activeVehicle && root.activeVehicle.autopilotPlugin
                                                 ? root.activeVehicle.autopilotPlugin.parameterController
                                                 : null)
+    readonly property bool _twoColSummary: root.width >= VEGATheme.twoColBreakpoint
+    readonly property bool _twoColHardware: root.width >= VEGATheme.subgridBreakpoint
+    readonly property real _summaryLabelWidth: Math.round(ScreenTools.defaultFontPixelWidth * 20)
+    readonly property string _gnssDisplayValue: {
+        if (root._hasTelemetry && root.telemetry.gnssTelemetryValid) {
+            return root.telemetry.gnssSatellites >= 0
+                       ? qsTr("%1 · %2 sats").arg(root.telemetry.gnssFixLabel).arg(root.telemetry.gnssSatellites)
+                       : root.telemetry.gnssFixLabel
+        }
+        if (root._hasCaps && (root.capabilities.gnssState === VEGACapabilityModel.Available ||
+                              root.capabilities.gnssState === VEGACapabilityModel.Connected)) {
+            return root.capabilities.gnssSatelliteCount >= 0
+                       ? qsTr("%1 · %2 sats").arg(root.capabilities.gnssFixLabel).arg(root.capabilities.gnssSatelliteCount)
+                       : root.capabilities.gnssFixLabel
+        }
+        return ""
+    }
+
+    readonly property var _subsystemRows: [
+        {
+            label: qsTr("IMU"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.imuDetail : qsTr("Awaiting SYS_STATUS sensor bitmask"),
+            state: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Barometer"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.baroDetail : qsTr("Awaiting SYS_STATUS sensor bitmask"),
+            state: root._hasCaps ? root.capabilities.baroState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("GNSS"),
+            value: root._gnssDisplayValue,
+            detail: root._hasCaps ? root.capabilities.gnssDetail : qsTr("Awaiting SYS_STATUS and GPS_RAW_INT"),
+            state: root._hasCaps ? root.capabilities.gnssState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Magnetometer"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.magDetail : qsTr("Awaiting SYS_STATUS and MAG_SUPPORTED"),
+            state: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Battery telemetry"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.batteryDetail : qsTr("Awaiting SYS_STATUS battery telemetry"),
+            state: root._hasCaps ? root.capabilities.batteryState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("RC input"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.rcDetail : qsTr("Awaiting RC_CHANNELS telemetry"),
+            state: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Motor output"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.motorOutputDetail : qsTr("No motor outputs or PWM/ESC mixer path"),
+            state: root._hasCaps ? root.capabilities.motorOutputState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Arming"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.armingDetail : qsTr("Arming checks unsupported"),
+            state: root._hasCaps ? root.capabilities.armingState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("Mission"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.missionDetail : qsTr("Awaiting AUTOPILOT_VERSION capabilities"),
+            state: root._hasCaps ? root.capabilities.missionState : VEGACapabilityModel.Unknown
+        },
+        {
+            label: qsTr("PID / rate tuning"),
+            value: "",
+            detail: root._hasCaps ? root.capabilities.tuningDetail : qsTr("Tuning parameters not exposed by firmware"),
+            state: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
+        }
+    ]
 
     VEGAPageHeader {
         Layout.fillWidth: true
         title: qsTr("Vehicle Setup Summary")
-        description: qsTr("Firmware identity, live telemetry and confirmed subsystem capabilities.")
+        description: qsTr("Firmware identity, live telemetry, and confirmed subsystem capabilities.")
         capabilityState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
+        tagLabel: qsTr("Volatile RAM")
         title: qsTr("RAM-only configuration")
         message: qsTr("Parameter changes take effect immediately but reset when the vehicle reboots. Arming, mode switching, motor output and flash persistence are not available in the current firmware.")
         accentColor: VEGATheme.warning
@@ -37,29 +118,35 @@ VEGAPageShell {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= ScreenTools.defaultFontPixelWidth * 95 ? 2 : 1
-        columnSpacing: ScreenTools.defaultFontPixelWidth
-        rowSpacing: ScreenTools.defaultFontPixelHeight * 0.5
+        columns: root._twoColSummary ? 2 : 1
+        columnSpacing: VEGATheme.gridGap
+        rowSpacing: VEGATheme.sectionSpacing
 
         VEGACard {
             objectName: "vegaSummary_identityCard"
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSummary
             Layout.alignment: Qt.AlignTop
             title: qsTr("Vehicle")
+            subtitle: qsTr("Confirmed firmware identity and volatile parameter state")
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.firmwareIdentityState : VEGACapabilityModel.Unknown
-            badgeLabel: root._hasCaps ? root.capabilities.firmwareIdentityString : ""
+            badgeLabel: root._hasCaps && root.capabilities.firmwareIdentityString !== ""
+                            ? root.capabilities.firmwareIdentityString
+                            : qsTr("Unknown")
 
             VEGAKeyValueRow {
                 label: qsTr("Platform")
                 value: qsTr("VEGA ARIES")
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
-                label: qsTr("Vehicle / Autopilot")
-                value: root._hasCaps
-                           ? qsTr("%1 · %2").arg(root.capabilities.vehicleTypeLabel).arg(root.capabilities.autopilotTypeLabel)
-                           : qsTr("Unknown")
+                label: qsTr("Vehicle type")
+                value: root._hasCaps ? root.capabilities.vehicleTypeLabel : qsTr("Unknown")
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -67,18 +154,27 @@ VEGAPageShell {
                 value: root._hasCaps
                            ? qsTr("%1 · v%2").arg(root.capabilities.firmwareIdentityString).arg(root.capabilities.firmwareVersionString)
                            : qsTr("Unknown")
+                detail: root._hasCaps ? root.capabilities.autopilotTypeLabel : ""
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
                 label: qsTr("MAVLink capabilities")
                 value: root._hasCaps ? root.capabilities.mavlinkCapabilitiesSummary : qsTr("Unknown")
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
                 label: qsTr("Connection")
-                value: root._hasCaps ? root.capabilities.connectionDetail : ""
+                value: root._hasCaps && root.capabilities.connectionDetail !== ""
+                           ? root.capabilities.connectionDetail
+                           : qsTr("Unavailable")
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -95,6 +191,8 @@ VEGAPageShell {
                     }
                     return qsTr("%1 / %2").arg(root.capabilities.frameClassLabel).arg(root.capabilities.frameTypeLabel)
                 }
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -107,14 +205,18 @@ VEGAPageShell {
                            : qsTr("Unavailable")
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.parametersState : VEGACapabilityModel.Unknown
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: false
             }
         }
 
         VEGACard {
             objectName: "vegaSummary_telemetryCard"
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSummary
             Layout.alignment: Qt.AlignTop
             title: qsTr("Live Telemetry")
+            subtitle: qsTr("Measured MAVLink feeds (unavailable fields are never fabricated)")
             showBadge: true
             badgeState: (root._hasTelemetry && root.telemetry.linkActive)
                             ? VEGACapabilityModel.Available
@@ -126,181 +228,99 @@ VEGAPageShell {
                 value: root._hasCaps ? root.capabilities.sysHealthDetail : qsTr("Awaiting HEARTBEAT")
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QGCLabel {
-                        text: qsTr("Attitude (roll / pitch / yaw)")
-                        color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.defaultFontPointSize
-                    }
-
-                    QGCLabel {
-                        text: qsTr("ATTITUDE / VehicleFactGroup")
-                        color: VEGATheme.muted
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-                }
-
-                QGCLabel {
-                    objectName: "vegaSummary_attitudeValue"
-                    text: (root._hasTelemetry && root.telemetry.attitudeValid)
-                              ? qsTr("%1° / %2° / %3°")
-                                    .arg(root.telemetry.rollDeg.toFixed(1))
-                                    .arg(root.telemetry.pitchDeg.toFixed(1))
-                                    .arg(root.telemetry.yawDeg.toFixed(1))
-                              : qsTr("Unavailable")
-                    color: (root._hasTelemetry && root.telemetry.attitudeValid)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                }
+            VEGAKeyValueRow {
+                label: qsTr("Attitude (roll / pitch / yaw)")
+                detail: qsTr("ATTITUDE / VehicleFactGroup")
+                valueObjectName: "vegaSummary_attitudeValue"
+                value: (root._hasTelemetry && root.telemetry.attitudeValid)
+                           ? qsTr("%1° / %2° / %3°")
+                                 .arg(root.telemetry.rollDeg.toFixed(1))
+                                 .arg(root.telemetry.pitchDeg.toFixed(1))
+                                 .arg(root.telemetry.yawDeg.toFixed(1))
+                           : qsTr("Unavailable")
+                valueColor: (root._hasTelemetry && root.telemetry.attitudeValid)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QGCLabel {
-                        text: qsTr("Barometric altitude")
-                        color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.defaultFontPointSize
-                    }
-
-                    QGCLabel {
-                        text: qsTr("HIGHRES_IMU / GLOBAL_POSITION_INT")
-                        color: VEGATheme.muted
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-                }
-
-                QGCLabel {
-                    objectName: "vegaSummary_baroAltValue"
-                    text: {
-                        if (!root._hasTelemetry || !root.telemetry.baroTelemetryValid) {
-                            return qsTr("Unavailable")
-                        }
-                        if (root.telemetry.relativeAltValid) {
-                            return qsTr("%1 m AGL · %2 hPa")
-                                       .arg(root.telemetry.relativeAltM.toFixed(2))
-                                       .arg(root.telemetry.absPressureHpa.toFixed(1))
-                        }
-                        return qsTr("%1 m · %2 hPa")
-                                   .arg(root.telemetry.pressureAltM.toFixed(2))
-                                   .arg(root.telemetry.absPressureHpa.toFixed(1))
-                    }
-                    color: (root._hasTelemetry && root.telemetry.baroTelemetryValid)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QGCLabel {
-                        text: qsTr("CPU load / loop rate")
-                        color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.defaultFontPointSize
-                    }
-
-                    QGCLabel {
-                        text: qsTr("SYS_STATUS / CPU_PCT / LOOP_HZ")
-                        color: VEGATheme.muted
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-                }
-
-                QGCLabel {
-                    objectName: "vegaSummary_cpuLoadValue"
-                    text: {
-                        if (!root._hasTelemetry) {
-                            return qsTr("Unavailable")
-                        }
-                        const hasCpu = root.telemetry.cpuPctValid || root.telemetry.sysStatusValid
-                        const hasLoop = root.telemetry.loopHzValid
-                        if (!hasCpu && !hasLoop) {
-                            return qsTr("Unavailable")
-                        }
-                        const cpuText = root.telemetry.cpuPctValid
-                                            ? qsTr("%1%").arg(root.telemetry.cpuPct.toFixed(1))
-                                            : (root.telemetry.sysStatusValid
-                                                   ? qsTr("%1%").arg(root.telemetry.cpuLoadPct.toFixed(1))
-                                                   : qsTr("--"))
-                        return hasLoop
-                                   ? qsTr("%1 · %2 Hz").arg(cpuText).arg(root.telemetry.loopHz.toFixed(0))
-                                   : cpuText
-                    }
-                    color: (root._hasTelemetry && (root.telemetry.cpuPctValid || root.telemetry.sysStatusValid || root.telemetry.loopHzValid))
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QGCLabel {
-                        text: qsTr("Battery voltage")
-                        color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.defaultFontPointSize
-                    }
-
-                    QGCLabel {
-                        text: qsTr("SYS_STATUS ADC · current / SoC unsupported")
-                        color: VEGATheme.muted
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-                }
-
-                QGCLabel {
-                    objectName: "vegaSummary_batteryValue"
-                    text: {
-                        if (root._hasTelemetry && root.telemetry.batteryVoltageValid) {
-                            return qsTr("%1 V").arg(root.telemetry.batteryVoltageV.toFixed(2))
-                        }
-                        if (root._hasCaps && root.capabilities.batteryVoltageKnown) {
-                            return qsTr("%1 V").arg(root.capabilities.batteryVoltageV.toFixed(2))
-                        }
+            VEGAKeyValueRow {
+                label: qsTr("Barometric altitude")
+                detail: qsTr("HIGHRES_IMU / GLOBAL_POSITION_INT")
+                valueObjectName: "vegaSummary_baroAltValue"
+                value: {
+                    if (!root._hasTelemetry || !root.telemetry.baroTelemetryValid) {
                         return qsTr("Unavailable")
                     }
-                    color: ((root._hasTelemetry && root.telemetry.batteryVoltageValid) ||
-                            (root._hasCaps && root.capabilities.batteryVoltageKnown))
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
+                    if (root.telemetry.relativeAltValid) {
+                        return qsTr("%1 m AGL · %2 hPa")
+                                   .arg(root.telemetry.relativeAltM.toFixed(2))
+                                   .arg(root.telemetry.absPressureHpa.toFixed(1))
+                    }
+                    return qsTr("%1 m · %2 hPa")
+                               .arg(root.telemetry.pressureAltM.toFixed(2))
+                               .arg(root.telemetry.absPressureHpa.toFixed(1))
                 }
+                valueColor: (root._hasTelemetry && root.telemetry.baroTelemetryValid)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
+            }
+
+            VEGAKeyValueRow {
+                label: qsTr("CPU load / loop rate")
+                detail: qsTr("SYS_STATUS / CPU_PCT / LOOP_HZ")
+                valueObjectName: "vegaSummary_cpuLoadValue"
+                value: {
+                    if (!root._hasTelemetry) {
+                        return qsTr("Unavailable")
+                    }
+                    const hasCpu = root.telemetry.cpuPctValid || root.telemetry.sysStatusValid
+                    const hasLoop = root.telemetry.loopHzValid
+                    if (!hasCpu && !hasLoop) {
+                        return qsTr("Unavailable")
+                    }
+                    const cpuText = root.telemetry.cpuPctValid
+                                        ? qsTr("%1%").arg(root.telemetry.cpuPct.toFixed(1))
+                                        : (root.telemetry.sysStatusValid
+                                               ? qsTr("%1%").arg(root.telemetry.cpuLoadPct.toFixed(1))
+                                               : qsTr("--"))
+                    return hasLoop
+                               ? qsTr("%1 · %2 Hz").arg(cpuText).arg(root.telemetry.loopHz.toFixed(0))
+                               : cpuText
+                }
+                valueColor: (root._hasTelemetry && (root.telemetry.cpuPctValid || root.telemetry.sysStatusValid || root.telemetry.loopHzValid))
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
+            }
+
+            VEGAKeyValueRow {
+                label: qsTr("Battery voltage")
+                detail: qsTr("SYS_STATUS ADC · current / SoC unsupported")
+                valueObjectName: "vegaSummary_batteryValue"
+                value: {
+                    if (root._hasTelemetry && root.telemetry.batteryVoltageValid) {
+                        return qsTr("%1 V").arg(root.telemetry.batteryVoltageV.toFixed(2))
+                    }
+                    if (root._hasCaps && root.capabilities.batteryVoltageKnown) {
+                        return qsTr("%1 V").arg(root.capabilities.batteryVoltageV.toFixed(2))
+                    }
+                    return qsTr("Unavailable")
+                }
+                valueColor: ((root._hasTelemetry && root.telemetry.batteryVoltageValid) ||
+                             (root._hasCaps && root.capabilities.batteryVoltageKnown))
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -311,119 +331,101 @@ VEGAPageShell {
                            : qsTr("PreFlight · Disarmed")
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unsupported
+                labelColumnWidth: root._summaryLabelWidth
+                showDivider: false
             }
         }
 
         VEGACard {
             objectName: "vegaSummary_hardwareCard"
             Layout.fillWidth: true
-            Layout.columnSpan: root.width >= ScreenTools.defaultFontPixelWidth * 95 ? 2 : 1
+            Layout.columnSpan: root._twoColSummary ? 2 : 1
             title: qsTr("Hardware and Subsystems")
+            subtitle: qsTr("Verified hardware sensors and protocol subsystem availability")
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: root.width >= ScreenTools.defaultFontPixelWidth * 70 ? 2 : 1
-                columnSpacing: ScreenTools.defaultFontPixelWidth * 2
-                rowSpacing: ScreenTools.defaultFontPixelHeight * 0.25
+                columns: root._twoColHardware ? 2 : 1
+                columnSpacing: VEGATheme.gridGap
+                rowSpacing: VEGATheme.cardBodySpacing * 1.4
 
-                VEGAKeyValueRow {
-                    label: qsTr("IMU")
-                    detail: root._hasCaps ? root.capabilities.imuDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
-                }
+                Repeater {
+                    model: root._subsystemRows
 
-                VEGAKeyValueRow {
-                    label: qsTr("Barometer")
-                    detail: root._hasCaps ? root.capabilities.baroDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.baroState : VEGACapabilityModel.Unknown
-                }
+                    Rectangle {
+                        id: subCell
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        implicitHeight: subCol.implicitHeight + VEGATheme.cardPadding * 1.15
+                        color: VEGATheme.bgInset
+                        border.width: 1
+                        border.color: VEGATheme.borderDivider
+                        radius: 2
 
-                VEGAKeyValueRow {
-                    label: qsTr("GNSS")
-                    value: {
-                        if (root._hasTelemetry && root.telemetry.gnssTelemetryValid) {
-                            return root.telemetry.gnssSatellites >= 0
-                                       ? qsTr("%1 (%2 sats)").arg(root.telemetry.gnssFixLabel).arg(root.telemetry.gnssSatellites)
-                                       : root.telemetry.gnssFixLabel
+                        ColumnLayout {
+                            id: subCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: VEGATheme.cardPadding * 0.65
+                            spacing: VEGATheme.rowSpacing * 1.5
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: VEGATheme.controlGap
+
+                                QGCLabel {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    text: subCell.modelData.label
+                                    color: VEGATheme.textPrimary
+                                    font.pointSize: ScreenTools.defaultFontPointSize
+                                    font.bold: true
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                QGCLabel {
+                                    visible: subCell.modelData.value !== ""
+                                    text: subCell.modelData.value
+                                    color: VEGATheme.textPrimary
+                                    font.pointSize: ScreenTools.smallFontPointSize
+                                    font.bold: true
+                                    horizontalAlignment: Text.AlignRight
+                                }
+
+                                VEGAStatusBadge {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    capabilityState: subCell.modelData.state
+                                }
+                            }
+
+                            QGCLabel {
+                                Layout.fillWidth: true
+                                text: subCell.modelData.detail
+                                color: VEGATheme.textSecondary
+                                font.pointSize: ScreenTools.smallFontPointSize
+                                wrapMode: Text.WordWrap
+                            }
                         }
-                        if (root._hasCaps && (root.capabilities.gnssState === VEGACapabilityModel.Available ||
-                                              root.capabilities.gnssState === VEGACapabilityModel.Connected)) {
-                            return root.capabilities.gnssSatelliteCount >= 0
-                                       ? qsTr("%1 (%2 sats)").arg(root.capabilities.gnssFixLabel).arg(root.capabilities.gnssSatelliteCount)
-                                       : root.capabilities.gnssFixLabel
-                        }
-                        return ""
                     }
-                    detail: root._hasCaps ? root.capabilities.gnssDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.gnssState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("Magnetometer")
-                    detail: root._hasCaps ? root.capabilities.magDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("Battery telemetry")
-                    detail: root._hasCaps ? root.capabilities.batteryDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.batteryState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("RC input")
-                    detail: root._hasCaps ? root.capabilities.rcDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("Motor output")
-                    detail: root._hasCaps ? root.capabilities.motorOutputDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.motorOutputState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("Arming")
-                    detail: root._hasCaps ? root.capabilities.armingDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.armingState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("Mission")
-                    detail: root._hasCaps ? root.capabilities.missionDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.missionState : VEGACapabilityModel.Unknown
-                }
-
-                VEGAKeyValueRow {
-                    label: qsTr("PID / rate tuning")
-                    detail: root._hasCaps ? root.capabilities.tuningDetail : ""
-                    showBadge: true
-                    badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
                 }
             }
         }
 
         VEGACard {
             Layout.fillWidth: true
-            Layout.columnSpan: root.width >= ScreenTools.defaultFontPixelWidth * 95 ? 2 : 1
-            title: qsTr("Unsupported actions")
+            Layout.columnSpan: root._twoColSummary ? 2 : 1
+            title: qsTr("Unsupported Firmware Actions")
+            subtitle: qsTr("Disabled until firmware implements safe actuator, mode, and flash paths")
             showBadge: true
             badgeState: VEGACapabilityModel.Unsupported
 
-            RowLayout {
+            Flow {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCButton {
                     text: qsTr("Arm Vehicle")
@@ -439,8 +441,6 @@ VEGAPageShell {
                     text: qsTr("Save Parameters to Flash")
                     enabled: false
                 }
-
-                Item { Layout.fillWidth: true }
             }
 
             QGCLabel {

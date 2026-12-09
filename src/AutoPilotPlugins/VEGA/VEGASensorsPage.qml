@@ -22,6 +22,7 @@ VEGAPageShell {
                                          : (root.activeVehicle && root.activeVehicle.autopilotPlugin
                                                 ? root.activeVehicle.autopilotPlugin.parameterController
                                                 : null)
+    readonly property bool _twoColSensors: root.width >= VEGATheme.twoColBreakpoint
 
     readonly property var _imuBiasParams: [
         "GYRO_BIAS_X_MDPS",
@@ -82,19 +83,28 @@ VEGAPageShell {
     VEGAPhaseNoticeBanner {
         objectName: "vegaSensors_calUnsupportedBanner"
         Layout.fillWidth: true
+        tagLabel: qsTr("Boot-Time Only")
         title: qsTr("Runtime calibration is not implemented")
         message: qsTr("MAV_CMD_PREFLIGHT_CALIBRATION is rejected. IMU and barometer calibrate at boot; the magnetometer is stubbed. Bias and filter parameters below apply to volatile RAM only.")
         accentColor: VEGATheme.warning
     }
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: ScreenTools.defaultFontPixelWidth
+        columns: root._twoColSensors ? 2 : 1
+        columnSpacing: VEGATheme.gridGap
+        rowSpacing: VEGATheme.sectionSpacing
 
         VEGACard {
-            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 22
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: root._twoColSensors ? ScreenTools.defaultFontPixelWidth * 28 : -1
+            Layout.fillHeight: root._twoColSensors
             Layout.alignment: Qt.AlignTop
             title: qsTr("Calibration")
+            subtitle: qsTr("Runtime MAVLink calibration commands are disabled")
+            showBadge: true
+            badgeState: VEGACapabilityModel.Unsupported
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -147,8 +157,12 @@ VEGAPageShell {
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: root._twoColSensors ? ScreenTools.defaultFontPixelWidth * 44 : -1
+            Layout.fillHeight: root._twoColSensors
             Layout.alignment: Qt.AlignTop
             title: qsTr("Live Sensor Telemetry")
+            subtitle: qsTr("HIGHRES_IMU, SCALED_IMU, and GPS_RAW_INT")
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
 
@@ -163,6 +177,7 @@ VEGAPageShell {
                 detail: root._hasCaps ? root.capabilities.imuDetail : ""
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -176,6 +191,7 @@ VEGAPageShell {
                 detail: (root._hasTelemetry && root.telemetry.imuTempValid)
                             ? qsTr("Temperature %1 °C").arg(root.telemetry.imuTempC.toFixed(1))
                             : ""
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -188,6 +204,7 @@ VEGAPageShell {
                 detail: root._hasCaps ? root.capabilities.baroDetail : ""
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.baroState : VEGACapabilityModel.Unknown
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -210,25 +227,17 @@ VEGAPageShell {
                 detail: root._hasCaps ? root.capabilities.gnssDetail : ""
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.gnssState : VEGACapabilityModel.Unknown
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Magnetometer")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                VEGAStatusBadge {
-                    objectName: "vegaSensors_magBadge"
-                    capabilityState: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unsupported
-                }
+            VEGAKeyValueRow {
+                label: qsTr("Magnetometer")
+                detail: root._hasCaps ? root.capabilities.magDetail : ""
+                showBadge: true
+                badgeObjectName: "vegaSensors_magBadge"
+                badgeState: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unsupported
+                showDivider: false
             }
-
         }
     }
 
@@ -301,10 +310,12 @@ VEGAPageShell {
 
             VEGAKeyValueRow {
                 required property string modelData
+                required property int index
                 property var _entry: root._controller ? root._controller.entryForName(modelData) : null
                 label: modelData
                 value: (_entry && _entry.presentOnVehicle) ? _entry.confirmedDisplayValue : qsTr("Unavailable")
                 detail: _entry ? _entry.shortDescription : ""
+                showDivider: index < root._readOnlyMetadataParams.length - 1
             }
         }
     }

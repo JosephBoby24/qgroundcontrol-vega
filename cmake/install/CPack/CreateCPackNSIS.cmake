@@ -37,7 +37,11 @@ if(CMAKE_CROSSCOMPILING)
 else()
     set(_qgc_nsis_arch "${_qgc_nsis_target_arch}")
 endif()
-set(CPACK_PACKAGE_FILE_NAME "${CMAKE_PROJECT_NAME}-installer-${_qgc_nsis_arch}")
+if(DEFINED QGC_WINDOWS_INSTALLER_FILE_NAME AND NOT "${QGC_WINDOWS_INSTALLER_FILE_NAME}" STREQUAL "")
+    set(CPACK_PACKAGE_FILE_NAME "${QGC_WINDOWS_INSTALLER_FILE_NAME}")
+else()
+    set(CPACK_PACKAGE_FILE_NAME "${CMAKE_PROJECT_NAME}-installer-${_qgc_nsis_arch}")
+endif()
 set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "${CMAKE_PROJECT_NAME}")
 # Custom shortcut commands below create both launch modes; suppress CPack's
 # default executable shortcut so the normal shortcut is not duplicated.
@@ -217,6 +221,12 @@ set(_qgc_nsis_create_icons
         "$INSTDIR\bin\@CMAKE_PROJECT_NAME@.exe" 0
     !insertmacro QGCDemoteShortCut \
         "$SMPROGRAMS\$STARTMENU_FOLDER\@CMAKE_PROJECT_NAME@ (GPU Safe Mode).lnk"
+    ${If} $INSTALL_DESKTOP == "1"
+        CreateShortCut \
+            "$DESKTOP\@CMAKE_PROJECT_NAME@.lnk" \
+            "$INSTDIR\bin\@CMAKE_PROJECT_NAME@.exe" "" \
+            "$INSTDIR\bin\@CMAKE_PROJECT_NAME@.exe" 0
+    ${EndIf}
 ]=]
 )
 string(CONFIGURE "${_qgc_nsis_create_icons}" CPACK_NSIS_CREATE_ICONS_EXTRA @ONLY)
@@ -225,6 +235,9 @@ set(_qgc_nsis_delete_icons
     [=[
     Delete "$SMPROGRAMS\$MUI_TEMP\@CMAKE_PROJECT_NAME@.lnk"
     Delete "$SMPROGRAMS\$MUI_TEMP\@CMAKE_PROJECT_NAME@ (GPU Safe Mode).lnk"
+    ${If} $INSTALL_DESKTOP == "1"
+        Delete "$DESKTOP\@CMAKE_PROJECT_NAME@.lnk"
+    ${EndIf}
 ]=]
 )
 string(CONFIGURE "${_qgc_nsis_delete_icons}" CPACK_NSIS_DELETE_ICONS_EXTRA @ONLY)
@@ -232,12 +245,20 @@ string(CONFIGURE "${_qgc_nsis_delete_icons}" CPACK_NSIS_DELETE_ICONS_EXTRA @ONLY
 # ----------------------------------------------------------------------------
 # Installer Options
 # ----------------------------------------------------------------------------
+if(DEFINED QGC_APP_DISPLAY_NAME AND NOT "${QGC_APP_DISPLAY_NAME}" STREQUAL "")
+    set(_qgc_nsis_display_name "${QGC_APP_DISPLAY_NAME}")
+else()
+    set(_qgc_nsis_display_name "${CMAKE_PROJECT_NAME}")
+endif()
 set(CPACK_NSIS_COMPRESSOR "/SOLID /FINAL lzma")
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF)
-set(CPACK_NSIS_MODIFY_PATH OFF)
-set(CPACK_NSIS_DISPLAY_NAME "${CMAKE_PROJECT_NAME}")
-set(CPACK_NSIS_PACKAGE_NAME "${CMAKE_PROJECT_NAME} ${CMAKE_SYSTEM_PROCESSOR} ${CMAKE_PROJECT_VERSION}")
+# Enable InstallOptions page so the optional desktop shortcut checkbox is shown
+# (system PATH modification defaults to "Do not add to PATH").
+set(CPACK_NSIS_MODIFY_PATH ON)
+set(CPACK_NSIS_DISPLAY_NAME "${_qgc_nsis_display_name}")
+set(CPACK_NSIS_PACKAGE_NAME "${_qgc_nsis_display_name} ${CMAKE_SYSTEM_PROCESSOR} ${CMAKE_PROJECT_VERSION}")
 set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\${CMAKE_PROJECT_NAME}.exe")
+set(CPACK_NSIS_MUI_FINISHPAGE_RUN "${CMAKE_PROJECT_NAME}.exe")
 set(CPACK_NSIS_HELP_LINK "https://qgroundcontrol.com/#resources")
 set(CPACK_NSIS_URL_INFO_ABOUT "${CPACK_PACKAGE_HOMEPAGE_URL}")
 set(CPACK_NSIS_CONTACT "${CPACK_PACKAGE_CONTACT}")

@@ -22,6 +22,7 @@ VEGAPageShell {
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
+        tagLabel: qsTr("Unsupported")
         title: qsTr("Tuning parameters are not exposed by firmware")
         message: qsTr("No PID, rate or attitude tuning parameters exist in the current firmware. Sliders and AutoTune controls below are read-only placeholders and never write to the vehicle.")
         accentColor: VEGATheme.warning
@@ -30,6 +31,7 @@ VEGAPageShell {
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("Basic Tuning")
+        subtitle: qsTr("Reference controls (disabled until firmware exposes PID/rate gains)")
         showBadge: true
         badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
 
@@ -45,13 +47,14 @@ VEGAPageShell {
                 id: tuningRow
                 required property var modelData
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth
                     text: tuningRow.modelData.label
                     color: VEGATheme.textSecondary
                     font.pointSize: ScreenTools.defaultFontPointSize
+                    wrapMode: Text.WordWrap
                 }
 
                 QGCSlider {
@@ -77,12 +80,14 @@ VEGAPageShell {
             detail: root._hasCaps ? root.capabilities.tuningDetail : ""
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
+            showDivider: false
         }
     }
 
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("AutoTune")
+        subtitle: qsTr("Requires closed-loop controller and verified actuator mixer")
         showBadge: true
         badgeState: VEGACapabilityModel.Unsupported
 
@@ -94,9 +99,9 @@ VEGAPageShell {
             wrapMode: Text.WordWrap
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 text: qsTr("Start AutoTune")
@@ -107,23 +112,22 @@ VEGAPageShell {
                 text: qsTr("Save AutoTune Results")
                 enabled: false
             }
-
-            Item { Layout.fillWidth: true }
         }
     }
 
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("In-Flight Tuning")
+        subtitle: qsTr("Requires RC transmitter input and firmware gain assignment")
         showBadge: true
         badgeState: VEGACapabilityModel.Unsupported
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCLabel {
-                Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                Layout.preferredWidth: VEGATheme.formLabelWidth
                 text: qsTr("Tuning channel")
                 color: VEGATheme.textSecondary
             }
@@ -136,25 +140,21 @@ VEGAPageShell {
             }
         }
 
-        GridLayout {
+        Flow {
             Layout.fillWidth: true
-            columns: 3
-            columnSpacing: ScreenTools.defaultFontPixelWidth * 2
+            spacing: VEGATheme.gridGap
 
             QGCCheckBox {
-                Layout.fillWidth: true
                 text: qsTr("Roll")
                 enabled: false
             }
 
             QGCCheckBox {
-                Layout.fillWidth: true
                 text: qsTr("Pitch")
                 enabled: false
             }
 
             QGCCheckBox {
-                Layout.fillWidth: true
                 text: qsTr("Yaw")
                 enabled: false
             }

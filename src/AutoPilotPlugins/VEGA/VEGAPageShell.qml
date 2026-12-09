@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl.Controls
@@ -9,17 +10,22 @@ QGCFlickable {
     default property alias content: innerColumn.data
 
     contentWidth: width
-    contentHeight: innerColumn.implicitHeight + ScreenTools.defaultFontPixelHeight * 2
+    contentHeight: innerColumn.implicitHeight + VEGATheme.pageMarginV * 2
     flickableDirection: Flickable.VerticalFlick
+    boundsBehavior: Flickable.StopAtBounds
     clip: true
+
+    ScrollBar.vertical: ScrollBar {
+        policy: ScrollBar.AsNeeded
+    }
 
     ColumnLayout {
         id: innerColumn
-        width: root.width - ScreenTools.defaultFontPixelWidth * 2
+        width: Math.max(0, root.width - VEGATheme.pageMarginH * 2)
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.topMargin: ScreenTools.defaultFontPixelHeight * 0.5
-        anchors.leftMargin: ScreenTools.defaultFontPixelWidth
-        spacing: ScreenTools.defaultFontPixelHeight * 0.9
+        anchors.topMargin: VEGATheme.pageMarginV
+        anchors.leftMargin: VEGATheme.pageMarginH
+        spacing: VEGATheme.sectionSpacing
     }
 }

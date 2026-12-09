@@ -23,6 +23,7 @@ VEGAPageShell {
                                                 ? root.activeVehicle.autopilotPlugin.parameterController
                                                 : null)
     readonly property var _healthPollEntry: root._controller ? root._controller.entryForName("HEALTH_POLL_MS") : null
+    readonly property bool _twoColSafety: root.width >= VEGATheme.twoColBreakpoint
 
     VEGAPageHeader {
         Layout.fillWidth: true
@@ -33,6 +34,7 @@ VEGAPageShell {
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
+        tagLabel: qsTr("Safety Gate")
         title: qsTr("Arming, failsafes and RTL are not implemented")
         message: qsTr("MAV_CMD_COMPONENT_ARM_DISARM is denied and NAV_RETURN_TO_LAUNCH is rejected. No actuator path, pre-arm state machine, failsafe action, geofence or safety parameters exist in the current firmware.")
         accentColor: VEGATheme.warning
@@ -40,23 +42,26 @@ VEGAPageShell {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= ScreenTools.defaultFontPixelWidth * 90 ? 2 : 1
-        columnSpacing: ScreenTools.defaultFontPixelWidth
-        rowSpacing: ScreenTools.defaultFontPixelHeight * 0.5
+        columns: root._twoColSafety ? 2 : 1
+        columnSpacing: VEGATheme.gridGap
+        rowSpacing: VEGATheme.sectionSpacing
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSafety
             Layout.alignment: Qt.AlignTop
             title: qsTr("General Failsafe")
+            subtitle: qsTr("No firmware failsafe triggers implemented")
             showBadge: true
+            badgeObjectName: "vegaSafety_failsafeBadge"
             badgeState: VEGACapabilityModel.Unsupported
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
                     text: qsTr("RC loss")
                     color: VEGATheme.textSecondary
                 }
@@ -71,10 +76,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
                     text: qsTr("Battery low")
                     color: VEGATheme.textSecondary
                 }
@@ -89,10 +94,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
                     text: qsTr("Data link loss")
                     color: VEGATheme.textSecondary
                 }
@@ -107,10 +112,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
                     text: qsTr("GCS loss")
                     color: VEGATheme.textSecondary
                 }
@@ -122,17 +127,14 @@ VEGAPageShell {
                     currentIndex: 0
                 }
             }
-
-            VEGAStatusBadge {
-                objectName: "vegaSafety_failsafeBadge"
-                capabilityState: VEGACapabilityModel.Unsupported
-            }
         }
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSafety
             Layout.alignment: Qt.AlignTop
             title: qsTr("Geofence")
+            subtitle: qsTr("No navigation boundary path in firmware")
             showBadge: true
             badgeState: VEGACapabilityModel.Unsupported
 
@@ -144,10 +146,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
                     text: qsTr("Fence action")
                     color: VEGATheme.textSecondary
                 }
@@ -162,7 +164,7 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
                     Layout.fillWidth: true
@@ -179,7 +181,7 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
                     Layout.fillWidth: true
@@ -197,14 +199,17 @@ VEGAPageShell {
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSafety
             Layout.alignment: Qt.AlignTop
             title: qsTr("Return to Launch")
+            subtitle: qsTr("NAV_RETURN_TO_LAUNCH rejected by firmware")
             showBadge: true
+            badgeObjectName: "vegaSafety_rtlBadge"
             badgeState: VEGACapabilityModel.Unsupported
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
                     Layout.fillWidth: true
@@ -221,7 +226,7 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
                     Layout.fillWidth: true
@@ -241,24 +246,17 @@ VEGAPageShell {
                 text: qsTr("Land after return to launch")
                 enabled: false
             }
-
-            VEGAStatusBadge {
-                objectName: "vegaSafety_rtlBadge"
-                capabilityState: VEGACapabilityModel.Unsupported
-            }
         }
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColSafety
             Layout.alignment: Qt.AlignTop
             title: qsTr("Arming Checks")
+            subtitle: qsTr("Arming state machine unsupported in current firmware")
             showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
-
-            VEGAStatusBadge {
-                objectName: "vegaSafety_armingBadge"
-                capabilityState: root._hasCaps ? root.capabilities.armingState : VEGACapabilityModel.Unsupported
-            }
+            badgeObjectName: "vegaSafety_armingBadge"
+            badgeState: root._hasCaps ? root.capabilities.armingState : VEGACapabilityModel.Unsupported
 
             QGCCheckBox {
                 Layout.fillWidth: true
@@ -309,152 +307,103 @@ VEGAPageShell {
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("Live System Health")
+        subtitle: qsTr("HEARTBEAT system_status, SYS_HLTH, CPU/RAM metrics, and task timings")
         showBadge: true
+        badgeObjectName: "vegaSafety_sysHealthBadge"
         badgeState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
+        badgeLabel: (root._hasTelemetry && root.telemetry.sysHealthValid)
+                        ? root.telemetry.sysHealthLabel
+                        : ""
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
-
-            QGCLabel {
-                Layout.fillWidth: true
-                text: qsTr("Overall firmware health")
-                color: VEGATheme.textSecondary
-                font.pointSize: ScreenTools.defaultFontPointSize
-            }
-
-            VEGAStatusBadge {
-                objectName: "vegaSafety_sysHealthBadge"
-                capabilityState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
-                labelOverride: (root._hasTelemetry && root.telemetry.sysHealthValid)
-                                   ? root.telemetry.sysHealthLabel
-                                   : ""
-            }
+        VEGAKeyValueRow {
+            label: qsTr("Overall firmware health")
+            value: root._hasCaps ? root.capabilities.sysHealthDetail : qsTr("Awaiting HEARTBEAT")
+            showDivider: true
         }
 
         GridLayout {
             Layout.fillWidth: true
-            columns: root.width >= ScreenTools.defaultFontPixelWidth * 70 ? 2 : 1
-            columnSpacing: ScreenTools.defaultFontPixelWidth * 2
-            rowSpacing: ScreenTools.defaultFontPixelHeight * 0.2
+            columns: root.width >= VEGATheme.subgridBreakpoint ? 2 : 1
+            columnSpacing: VEGATheme.gridGap
+            rowSpacing: VEGATheme.cardBodySpacing
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("HEARTBEAT system_status")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    objectName: "vegaSafety_systemStatusValue"
-                    text: (root._hasTelemetry && root.telemetry.sysStatusValid)
-                              ? root.telemetry.systemStatusLabel
-                              : qsTr("Unavailable")
-                    color: (root._hasTelemetry && root.telemetry.sysStatusValid)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.bold: true
-                }
+            VEGAKeyValueRow {
+                label: qsTr("HEARTBEAT system_status")
+                valueObjectName: "vegaSafety_systemStatusValue"
+                value: (root._hasTelemetry && root.telemetry.sysStatusValid)
+                           ? root.telemetry.systemStatusLabel
+                           : qsTr("Unavailable")
+                valueColor: (root._hasTelemetry && root.telemetry.sysStatusValid)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("CPU utilization")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    objectName: "vegaSafety_cpuPctValue"
-                    text: {
-                        if (!root._hasTelemetry) {
-                            return qsTr("Unavailable")
-                        }
-                        if (root.telemetry.cpuPctValid) {
-                            return root.telemetry.cpuPeakPctValid
-                                       ? qsTr("%1% (peak %2%)")
-                                             .arg(root.telemetry.cpuPct.toFixed(1))
-                                             .arg(root.telemetry.cpuPeakPct.toFixed(1))
-                                       : qsTr("%1%").arg(root.telemetry.cpuPct.toFixed(1))
-                        }
-                        if (root.telemetry.sysStatusValid) {
-                            return qsTr("%1%").arg(root.telemetry.cpuLoadPct.toFixed(1))
-                        }
+            VEGAKeyValueRow {
+                label: qsTr("CPU utilization")
+                valueObjectName: "vegaSafety_cpuPctValue"
+                value: {
+                    if (!root._hasTelemetry) {
                         return qsTr("Unavailable")
                     }
-                    color: (root._hasTelemetry && (root.telemetry.cpuPctValid || root.telemetry.sysStatusValid))
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.bold: true
+                    if (root.telemetry.cpuPctValid) {
+                        return root.telemetry.cpuPeakPctValid
+                                   ? qsTr("%1% (peak %2%)")
+                                         .arg(root.telemetry.cpuPct.toFixed(1))
+                                         .arg(root.telemetry.cpuPeakPct.toFixed(1))
+                                   : qsTr("%1%").arg(root.telemetry.cpuPct.toFixed(1))
+                    }
+                    if (root.telemetry.sysStatusValid) {
+                        return qsTr("%1%").arg(root.telemetry.cpuLoadPct.toFixed(1))
+                    }
+                    return qsTr("Unavailable")
                 }
+                valueColor: (root._hasTelemetry && (root.telemetry.cpuPctValid || root.telemetry.sysStatusValid))
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("RAM / stack peak")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    objectName: "vegaSafety_ramPctValue"
-                    text: {
-                        if (!root._hasTelemetry || !root.telemetry.ramPctValid) {
-                            return qsTr("Unavailable")
-                        }
-                        return root.telemetry.stackPeakValid
-                                   ? qsTr("%1% · %2 B")
-                                         .arg(root.telemetry.ramPct.toFixed(1))
-                                         .arg(root.telemetry.stackPeakBytes.toFixed(0))
-                                   : qsTr("%1%").arg(root.telemetry.ramPct.toFixed(1))
+            VEGAKeyValueRow {
+                label: qsTr("RAM / stack peak")
+                valueObjectName: "vegaSafety_ramPctValue"
+                value: {
+                    if (!root._hasTelemetry || !root.telemetry.ramPctValid) {
+                        return qsTr("Unavailable")
                     }
-                    color: (root._hasTelemetry && root.telemetry.ramPctValid)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.bold: true
+                    return root.telemetry.stackPeakValid
+                               ? qsTr("%1% · %2 B")
+                                     .arg(root.telemetry.ramPct.toFixed(1))
+                                     .arg(root.telemetry.stackPeakBytes.toFixed(0))
+                               : qsTr("%1%").arg(root.telemetry.ramPct.toFixed(1))
                 }
+                valueColor: (root._hasTelemetry && root.telemetry.ramPctValid)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Control loop / task maximum")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    objectName: "vegaSafety_loopHzValue"
-                    text: {
-                        if (!root._hasTelemetry || !root.telemetry.loopHzValid) {
-                            return qsTr("Unavailable")
-                        }
-                        return root.telemetry.taskMaxValid
-                                   ? qsTr("%1 Hz · %2 µs")
-                                         .arg(root.telemetry.loopHz.toFixed(0))
-                                         .arg(root.telemetry.taskMaxUs.toFixed(0))
-                                   : qsTr("%1 Hz").arg(root.telemetry.loopHz.toFixed(0))
+            VEGAKeyValueRow {
+                label: qsTr("Control loop / task maximum")
+                valueObjectName: "vegaSafety_loopHzValue"
+                value: {
+                    if (!root._hasTelemetry || !root.telemetry.loopHzValid) {
+                        return qsTr("Unavailable")
                     }
-                    color: (root._hasTelemetry && root.telemetry.loopHzValid)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.bold: true
+                    return root.telemetry.taskMaxValid
+                               ? qsTr("%1 Hz · %2 µs")
+                                     .arg(root.telemetry.loopHz.toFixed(0))
+                                     .arg(root.telemetry.taskMaxUs.toFixed(0))
+                               : qsTr("%1 Hz").arg(root.telemetry.loopHz.toFixed(0))
                 }
+                valueColor: (root._hasTelemetry && root.telemetry.loopHzValid)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
         }
 
@@ -463,6 +412,7 @@ VEGAPageShell {
             value: (root._hasTelemetry && root.telemetry.boardTempValid)
                        ? qsTr("%1 °C").arg(root.telemetry.boardTempC.toFixed(1))
                        : qsTr("Unavailable")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -483,6 +433,7 @@ VEGAPageShell {
                            .arg(fmt(root.telemetry.taskMavRxValid, root.telemetry.taskMavRxUs))
                            .arg(fmt(root.telemetry.taskMavTxValid, root.telemetry.taskMavTxUs))
             }
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -495,6 +446,7 @@ VEGAPageShell {
             detail: (root._healthPollEntry && root._healthPollEntry.presentOnVehicle)
                         ? qsTr("HEALTH_POLL_MS = %1 (read-only)").arg(root._healthPollEntry.confirmedDisplayValue)
                         : qsTr("HEALTH_POLL_MS unavailable")
+            showDivider: false
         }
     }
 
@@ -505,7 +457,7 @@ VEGAPageShell {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -531,7 +483,7 @@ VEGAPageShell {
         ColumnLayout {
             objectName: "vegaSafety_diagLogList"
             Layout.fillWidth: true
-            spacing: 0
+            spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -549,12 +501,12 @@ VEGAPageShell {
                     id: logEntry
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.1
+                    spacing: ScreenTools.defaultFontPixelHeight * 0.12
 
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 1
-                        color: VEGATheme.borderSubtle
+                        color: VEGATheme.borderDivider
                     }
 
                     RowLayout {
@@ -600,12 +552,13 @@ VEGAPageShell {
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("Safety Actions")
+        subtitle: qsTr("Arming, failsafe, geofence, and RTL commands remain disabled cleanly")
         showBadge: true
         badgeState: VEGACapabilityModel.Unsupported
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 objectName: "vegaSafety_btnTestArm"
@@ -632,8 +585,6 @@ VEGAPageShell {
                 text: qsTr("Trigger Return to Launch")
                 enabled: false
             }
-
-            Item { Layout.fillWidth: true }
         }
     }
 }

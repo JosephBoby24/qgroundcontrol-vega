@@ -7,7 +7,7 @@ import QtQuick.Layouts
 import QGroundControl
 import QGroundControl.Controls
 
-/// Single RAM-only VEGA parameter editor row. Flat QGC styling, no nested card.
+/// Single RAM-only VEGA parameter editor row. Flat technical layout with clean divider.
 Rectangle {
     id: root
 
@@ -48,7 +48,7 @@ Rectangle {
         }
     }
 
-    implicitHeight: rowCol.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.1
+    implicitHeight: rowCol.implicitHeight + VEGATheme.cardHeaderPaddingV * 1.3
     color: "transparent"
     border.width: 0
     radius: 0
@@ -58,24 +58,28 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 1
-        color: VEGATheme.borderSubtle
+        color: VEGATheme.borderDivider
     }
 
     ColumnLayout {
         id: rowCol
-        anchors.fill: parent
-        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.55
-        spacing: ScreenTools.defaultFontPixelHeight * 0.3
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.65
+        anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.65
+        spacing: VEGATheme.cardBodySpacing * 0.8
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.gridGap
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.1
+                Layout.minimumWidth: 0
+                spacing: VEGATheme.rowSpacing
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
                     spacing: ScreenTools.defaultFontPixelWidth * 0.6
 
@@ -88,16 +92,18 @@ Rectangle {
 
                     QGCLabel {
                         visible: root.showRamBadge && (!root._entry || root._entry.volatileStorage)
-                        text: qsTr("RAM-only")
+                        text: qsTr("RAM-ONLY")
                         color: VEGATheme.warning
-                        font.pointSize: ScreenTools.smallFontPointSize
+                        font.pointSize: ScreenTools.smallFontPointSize * 0.92
+                        font.bold: true
                     }
 
                     QGCLabel {
                         visible: root._entry !== null && root._entry.readOnly
-                        text: qsTr("Read-only")
+                        text: qsTr("READ-ONLY")
                         color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.smallFontPointSize
+                        font.pointSize: ScreenTools.smallFontPointSize * 0.92
+                        font.bold: true
                     }
 
                     QGCLabel {
@@ -106,10 +112,9 @@ Rectangle {
                                   root._entry.writeState !== VEGAParameterController.WriteState.Loaded)
                         text: root._entry ? root._entry.writeStateLabel : ""
                         color: root._entry ? root._writeStateColor(root._entry.writeState) : VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.smallFontPointSize
+                        font.pointSize: ScreenTools.smallFontPointSize * 0.92
+                        font.bold: true
                     }
-
-                    Item { Layout.fillWidth: true }
                 }
 
                 QGCLabel {
@@ -144,7 +149,7 @@ Rectangle {
 
             ColumnLayout {
                 Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                spacing: ScreenTools.defaultFontPixelHeight * 0.05
+                spacing: 0
 
                 QGCLabel {
                     Layout.alignment: Qt.AlignRight
@@ -171,7 +176,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             visible: root._entry !== null && !root._entry.readOnly
-            spacing: ScreenTools.defaultFontPixelWidth * 0.75
+            spacing: VEGATheme.controlGap
 
             QGCComboBox {
                 objectName: root.objectName !== "" ? root.objectName + "_combo" : ""
@@ -215,6 +220,7 @@ Rectangle {
             QGCTextField {
                 objectName: root.objectName !== "" ? root.objectName + "_input" : ""
                 Layout.fillWidth: true
+                Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 10
                 text: root._entry ? root._entry.draftText : ""
                 enabled: root._canEdit
                 placeholderText: qsTr("Signed Int32")

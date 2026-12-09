@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 import QGroundControl.Controls
 
-/// Native setup page heading: compact title, description and optional inline state.
+/// Setup page header: restrained title, supporting copy, and optional non-clipped status tag.
 ColumnLayout {
     id: root
 
@@ -14,19 +14,20 @@ ColumnLayout {
     property bool showBadge: true
 
     Layout.fillWidth: true
-    spacing: ScreenTools.defaultFontPixelHeight * 0.15
+    spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: ScreenTools.defaultFontPixelWidth
+        spacing: VEGATheme.controlGap
 
         QGCLabel {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             text: root.title
             color: VEGATheme.textPrimary
-            font.pointSize: ScreenTools.largeFontPointSize
+            font.pointSize: ScreenTools.largeFontPointSize * 0.95
             font.bold: true
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
         }
 
         VEGAStatusBadge {
@@ -44,5 +45,12 @@ ColumnLayout {
         font.pointSize: ScreenTools.defaultFontPointSize
         wrapMode: Text.WordWrap
         visible: root.description !== ""
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.topMargin: ScreenTools.defaultFontPixelHeight * 0.2
+        implicitHeight: 1
+        color: VEGATheme.borderDivider
     }
 }

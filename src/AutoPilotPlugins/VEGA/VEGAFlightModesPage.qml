@@ -14,6 +14,7 @@ VEGAPageShell {
 
     readonly property bool _hasCaps: capabilities !== null
     readonly property bool _hasTelemetry: telemetry !== null
+    readonly property bool _twoColModes: root.width >= VEGATheme.twoColBreakpoint
 
     VEGAPageHeader {
         Layout.fillWidth: true
@@ -24,6 +25,7 @@ VEGAPageShell {
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
+        tagLabel: qsTr("Unsupported")
         title: qsTr("Selectable flight modes are not supported")
         message: qsTr("The firmware reports base_mode=0 (PreFlight) while disarmed and rejects MAV_CMD_DO_SET_MODE. The controls below are shown for reference only and cannot be changed.")
         accentColor: VEGATheme.warning
@@ -31,23 +33,25 @@ VEGAPageShell {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= ScreenTools.defaultFontPixelWidth * 90 ? 2 : 1
-        columnSpacing: ScreenTools.defaultFontPixelWidth
-        rowSpacing: ScreenTools.defaultFontPixelHeight * 0.5
+        columns: root._twoColModes ? 2 : 1
+        columnSpacing: VEGATheme.gridGap
+        rowSpacing: VEGATheme.sectionSpacing
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColModes
             Layout.alignment: Qt.AlignTop
             title: qsTr("Mode Configuration")
+            subtitle: qsTr("Reference slots (read-only)")
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 10
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.72
                     text: qsTr("Mode channel")
                     color: VEGATheme.textSecondary
                 }
@@ -62,10 +66,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 10
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.72
                     text: qsTr("Mode switch")
                     color: VEGATheme.textSecondary
                 }
@@ -81,7 +85,7 @@ VEGAPageShell {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 1
-                color: VEGATheme.borderSubtle
+                color: VEGATheme.borderDivider
             }
 
             Repeater {
@@ -90,10 +94,10 @@ VEGAPageShell {
                 RowLayout {
                     required property int index
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelWidth
+                    spacing: VEGATheme.controlGap
 
                     QGCLabel {
-                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 10
+                        Layout.preferredWidth: VEGATheme.formLabelWidth * 0.72
                         text: qsTr("Flight Mode %1").arg(index + 1)
                         color: VEGATheme.textSecondary
                     }
@@ -110,8 +114,10 @@ VEGAPageShell {
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColModes
             Layout.alignment: Qt.AlignTop
             title: qsTr("Switch Options")
+            subtitle: qsTr("Hardware switches absent in firmware")
             showBadge: true
             badgeState: VEGACapabilityModel.Unsupported
 
@@ -152,6 +158,7 @@ VEGAPageShell {
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("Reported Mode")
+        subtitle: qsTr("HEARTBEAT base_mode and custom_mode status")
         showBadge: true
         badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
 
@@ -170,6 +177,7 @@ VEGAPageShell {
             detail: root._hasTelemetry
                         ? qsTr("HEARTBEAT base_mode=%1 · custom_mode=%2").arg(root.telemetry.baseMode).arg(root.telemetry.customMode)
                         : ""
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -177,11 +185,12 @@ VEGAPageShell {
             detail: root._hasCaps ? root.capabilities.flightModesDetail : ""
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
+            showDivider: false
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 objectName: "vegaFlightModes_btnUnsupportedSelect"
@@ -190,7 +199,6 @@ VEGAPageShell {
             }
 
             QGCLabel {
-                Layout.fillWidth: true
                 text: qsTr("MAV_CMD_DO_SET_MODE and SET_MODE are rejected by the firmware.")
                 color: VEGATheme.muted
                 font.pointSize: ScreenTools.smallFontPointSize

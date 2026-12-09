@@ -117,6 +117,9 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
 #endif
     }
     setApplicationName(applicationName);
+    if (!_runningUnitTests) {
+        setApplicationDisplayName(QStringLiteral("%1 (VEGA ARIES)").arg(applicationName));
+    }
     setDesktopFileName(QGC_PACKAGE_NAME);
     setOrganizationName(QGC_ORG_NAME);
     setOrganizationDomain(QGC_ORG_DOMAIN);

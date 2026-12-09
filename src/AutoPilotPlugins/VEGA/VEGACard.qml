@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 import QGroundControl.Controls
 
-/// Flat QGC setup panel: rectangular body, grey header bar, subtle separator.
+/// Structured engineering section panel with thin border, aligned header strip, and uniform body padding.
 Rectangle {
     id: root
 
@@ -12,17 +12,19 @@ Rectangle {
     property bool showBadge: false
     property int badgeState: 0
     property string badgeLabel: ""
+    property string badgeObjectName: ""
     property bool elevated: false
 
     default property alias content: bodyColumn.data
 
-    readonly property real _margins: ScreenTools.defaultFontPixelHeight * 0.55
+    readonly property real _margins: VEGATheme.cardPadding
 
     implicitHeight: contentColumn.implicitHeight
-    color: VEGATheme.bgSecondary
+    color: root.elevated ? VEGATheme.bgElevated : VEGATheme.bgSecondary
     border.width: 1
     border.color: VEGATheme.borderSubtle
-    radius: 0
+    radius: 2
+    clip: true
 
     ColumnLayout {
         id: contentColumn
@@ -32,20 +34,23 @@ Rectangle {
         Rectangle {
             id: headerBar
             Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + root._margins * 1.2
+            implicitHeight: headerRow.implicitHeight + VEGATheme.cardHeaderPaddingV * 1.4
             color: VEGATheme.bgElevated
-            visible: root.title !== "" || root.showBadge
+            visible: root.title !== "" || root.subtitle !== "" || root.showBadge
 
             RowLayout {
                 id: headerRow
                 anchors.fill: parent
                 anchors.leftMargin: root._margins
                 anchors.rightMargin: root._margins
-                spacing: ScreenTools.defaultFontPixelWidth
+                anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.65
+                anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.65
+                spacing: VEGATheme.controlGap
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 0
+                    Layout.minimumWidth: 0
+                    spacing: ScreenTools.defaultFontPixelHeight * 0.1
 
                     QGCLabel {
                         Layout.fillWidth: true
@@ -53,21 +58,22 @@ Rectangle {
                         color: VEGATheme.textPrimary
                         font.pointSize: ScreenTools.defaultFontPointSize
                         font.bold: true
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                         visible: root.title !== ""
                     }
 
                     QGCLabel {
                         Layout.fillWidth: true
                         text: root.subtitle
-                        color: VEGATheme.textSecondary
+                        color: VEGATheme.muted
                         font.pointSize: ScreenTools.smallFontPointSize
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                         visible: root.subtitle !== ""
                     }
                 }
 
                 VEGAStatusBadge {
+                    objectName: root.badgeObjectName
                     Layout.alignment: Qt.AlignVCenter
                     capabilityState: root.badgeState
                     labelOverride: root.badgeLabel
@@ -79,15 +85,18 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 1
-            color: VEGATheme.borderSubtle
+            color: VEGATheme.borderDivider
             visible: headerBar.visible
         }
 
         ColumnLayout {
             id: bodyColumn
             Layout.fillWidth: true
-            Layout.margins: root._margins
-            spacing: ScreenTools.defaultFontPixelHeight * 0.4
+            Layout.leftMargin: root._margins
+            Layout.rightMargin: root._margins
+            Layout.topMargin: VEGATheme.cardHeaderPaddingV * 0.85
+            Layout.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.85
+            spacing: VEGATheme.cardBodySpacing
         }
     }
 }

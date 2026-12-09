@@ -25,6 +25,7 @@ VEGAPageShell {
     readonly property var _rcUartEntry: root._controller ? root._controller.entryForName("RC_UART") : null
     readonly property var _rcBaudEntry: root._controller ? root._controller.entryForName("RC_BAUD") : null
     readonly property var _rcEnableEntry: root._controller ? root._controller.entryForName("RC_ENABLE") : null
+    readonly property bool _twoColRadio: root.width >= VEGATheme.twoColBreakpoint
 
     VEGAPageHeader {
         Layout.fillWidth: true
@@ -35,6 +36,7 @@ VEGAPageShell {
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
+        tagLabel: qsTr("Unsupported")
         title: qsTr("RC receiver input is not implemented")
         message: qsTr("The firmware does not parse SBUS, CRSF or PPM and does not consume RC_CHANNELS_OVERRIDE or MANUAL_CONTROL. UART2 is configured as a secondary MAVLink telemetry endpoint.")
         accentColor: VEGATheme.warning
@@ -42,24 +44,18 @@ VEGAPageShell {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width >= ScreenTools.defaultFontPixelWidth * 90 ? 2 : 1
-        columnSpacing: ScreenTools.defaultFontPixelWidth
-        rowSpacing: ScreenTools.defaultFontPixelHeight * 0.5
+        columns: root._twoColRadio ? 2 : 1
+        columnSpacing: VEGATheme.gridGap
+        rowSpacing: VEGATheme.sectionSpacing
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColRadio
             Layout.alignment: Qt.AlignTop
             title: qsTr("Attitude Control")
+            subtitle: qsTr("Read-only reference (no RC input path exists in firmware)")
             showBadge: true
             badgeState: VEGACapabilityModel.Unsupported
-
-            QGCLabel {
-                Layout.fillWidth: true
-                text: qsTr("Stick and mode controls are shown for reference only; no RC input path exists.")
-                color: VEGATheme.textSecondary
-                font.pointSize: ScreenTools.smallFontPointSize
-                wrapMode: Text.WordWrap
-            }
 
             Repeater {
                 model: [ qsTr("Roll"), qsTr("Pitch"), qsTr("Yaw"), qsTr("Throttle") ]
@@ -67,10 +63,10 @@ VEGAPageShell {
                 RowLayout {
                     required property string modelData
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelWidth
+                    spacing: VEGATheme.controlGap
 
                     QGCLabel {
-                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 7
+                        Layout.preferredWidth: VEGATheme.formLabelWidth * 0.55
                         text: modelData
                         color: VEGATheme.textSecondary
                         font.pointSize: ScreenTools.defaultFontPointSize
@@ -85,7 +81,7 @@ VEGAPageShell {
                     }
 
                     QGCLabel {
-                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 8
+                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 9
                         text: qsTr("Unavailable")
                         color: VEGATheme.muted
                         font.pointSize: ScreenTools.smallFontPointSize
@@ -96,10 +92,10 @@ VEGAPageShell {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 7
+                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.55
                     text: qsTr("Mode")
                     color: VEGATheme.textSecondary
                     font.pointSize: ScreenTools.defaultFontPointSize
@@ -116,8 +112,10 @@ VEGAPageShell {
 
         VEGACard {
             Layout.fillWidth: true
+            Layout.fillHeight: root._twoColRadio
             Layout.alignment: Qt.AlignTop
             title: qsTr("Channel Monitor")
+            subtitle: qsTr("RC_CHANNELS / RC_CHANNELS_RAW readback")
             showBadge: true
             badgeState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
 
@@ -128,70 +126,47 @@ VEGAPageShell {
                            : qsTr("Unavailable")
                 showBadge: true
                 badgeState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Active channels")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
+            VEGAKeyValueRow {
+                label: qsTr("Active channels")
+                valueObjectName: "vegaRadio_channelCountValue"
+                value: {
+                    if (root._hasTelemetry && root.telemetry.rcTelemetryValid) {
+                        return String(root.telemetry.rcRawCount)
+                    }
+                    if (root._hasCaps) {
+                        return String(root.capabilities.rcChannelCount)
+                    }
+                    return qsTr("Unavailable")
                 }
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
+            }
 
-                QGCLabel {
-                    objectName: "vegaRadio_channelCountValue"
-                    text: {
-                        if (root._hasTelemetry && root.telemetry.rcTelemetryValid) {
-                            return String(root.telemetry.rcRawCount)
-                        }
-                        if (root._hasCaps) {
-                            return String(root.capabilities.rcChannelCount)
-                        }
+            VEGAKeyValueRow {
+                label: qsTr("Receiver RSSI")
+                valueObjectName: "vegaRadio_rssiValue"
+                value: {
+                    if (!root._hasTelemetry || !root.telemetry.rcTelemetryValid) {
                         return qsTr("Unavailable")
                     }
-                    color: VEGATheme.textPrimary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
+                    return root.telemetry.rcRssiAvailable
+                               ? qsTr("%1%").arg(root.telemetry.rcRssiRaw)
+                               : qsTr("Unavailable (255)")
                 }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelWidth
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Receiver RSSI")
-                    color: VEGATheme.textSecondary
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                }
-
-                QGCLabel {
-                    objectName: "vegaRadio_rssiValue"
-                    text: {
-                        if (!root._hasTelemetry || !root.telemetry.rcTelemetryValid) {
-                            return qsTr("Unavailable")
-                        }
-                        return root.telemetry.rcRssiAvailable
-                                   ? qsTr("%1%").arg(root.telemetry.rcRssiRaw)
-                                   : qsTr("Unavailable (255)")
-                    }
-                    color: (root._hasTelemetry && root.telemetry.rcTelemetryValid && root.telemetry.rcRssiAvailable)
-                               ? VEGATheme.textPrimary
-                               : VEGATheme.muted
-                    font.pointSize: ScreenTools.defaultFontPointSize
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                }
+                valueColor: (root._hasTelemetry && root.telemetry.rcTelemetryValid && root.telemetry.rcRssiAvailable)
+                                ? VEGATheme.textPrimary
+                                : VEGATheme.muted
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
+                showDivider: true
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: ScreenTools.defaultFontPixelHeight * 0.2
+                spacing: ScreenTools.defaultFontPixelHeight * 0.22
 
                 Repeater {
                     model: 8
@@ -202,7 +177,7 @@ VEGAPageShell {
                         spacing: ScreenTools.defaultFontPixelWidth * 0.6
 
                         QGCLabel {
-                            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 4
+                            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 4.5
                             text: qsTr("CH%1").arg(index + 1)
                             color: VEGATheme.textSecondary
                             font.pointSize: ScreenTools.smallFontPointSize
@@ -210,11 +185,11 @@ VEGAPageShell {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: Math.max(4, Math.round(ScreenTools.defaultFontPixelHeight * 0.3))
-                            color: VEGATheme.bgPrimary
+                            implicitHeight: Math.max(5, Math.round(ScreenTools.defaultFontPixelHeight * 0.34))
+                            color: VEGATheme.bgInset
                             border.width: 1
-                            border.color: VEGATheme.borderSubtle
-                            radius: 0
+                            border.color: VEGATheme.borderDivider
+                            radius: 1
                         }
 
                         QGCLabel {
@@ -239,9 +214,9 @@ VEGAPageShell {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: root.width >= ScreenTools.defaultFontPixelWidth * 70 ? 3 : 1
-            columnSpacing: ScreenTools.defaultFontPixelWidth * 2
-            rowSpacing: ScreenTools.defaultFontPixelHeight * 0.25
+            columns: root.width >= VEGATheme.subgridBreakpoint ? 2 : 1
+            columnSpacing: VEGATheme.gridGap
+            rowSpacing: VEGATheme.cardBodySpacing
 
             VEGAKeyValueRow {
                 label: qsTr("RC_UART")
@@ -249,6 +224,8 @@ VEGAPageShell {
                            ? root._rcUartEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
                 detail: root._rcUartEntry ? root._rcUartEntry.shortDescription : ""
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -257,6 +234,8 @@ VEGAPageShell {
                 value: (root._rcUartEntry && root._rcUartEntry.presentOnVehicle)
                            ? root._rcUartEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -265,6 +244,8 @@ VEGAPageShell {
                            ? root._rcBaudEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
                 detail: root._rcBaudEntry ? root._rcBaudEntry.shortDescription : ""
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -273,6 +254,8 @@ VEGAPageShell {
                 value: (root._rcBaudEntry && root._rcBaudEntry.presentOnVehicle)
                            ? root._rcBaudEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: true
             }
 
             VEGAKeyValueRow {
@@ -281,6 +264,8 @@ VEGAPageShell {
                            ? root._rcEnableEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
                 detail: root._rcEnableEntry ? root._rcEnableEntry.shortDescription : ""
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: false
             }
 
             VEGAKeyValueRow {
@@ -289,6 +274,8 @@ VEGAPageShell {
                 value: (root._rcEnableEntry && root._rcEnableEntry.presentOnVehicle)
                            ? root._rcEnableEntry.confirmedDisplayValue
                            : qsTr("Unavailable")
+                labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 16)
+                showDivider: false
             }
         }
     }
@@ -296,12 +283,13 @@ VEGAPageShell {
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("RC Calibration")
+        subtitle: qsTr("Calibration and channel mapping remain disabled cleanly")
         showBadge: true
         badgeState: VEGACapabilityModel.Unsupported
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 objectName: "vegaRadio_btnCalibrate"
@@ -318,8 +306,6 @@ VEGAPageShell {
                 text: qsTr("Set Channel Mapping")
                 enabled: false
             }
-
-            Item { Layout.fillWidth: true }
         }
 
         QGCLabel {

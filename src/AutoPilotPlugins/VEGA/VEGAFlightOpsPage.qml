@@ -34,10 +34,10 @@ VEGAPageShell {
     VEGAPhaseNoticeBanner {
         objectName: "vegaFlightOps_safetyBanner"
         Layout.fillWidth: true
+        tagLabel: qsTr("Monitor-Only")
         title: qsTr("Monitor-Only Operations — No Actuator or Auto-Flight Path")
         message: qsTr("VEGA ARIES ARIES020 has no actuator mixer or onboard mission sequencer. Arming returns DENIED, flight commands return UNSUPPORTED, and mission upload is disabled. Only verified query commands and empty MISSION_REQUEST_LIST sync are supported.")
         accentColor: VEGATheme.warning
-        backgroundColor: VEGATheme.warningSubtle
     }
 
     // 1. Live Flight Telemetry Dashboard
@@ -73,6 +73,7 @@ VEGAPageShell {
             }
             valueColor: (root._hasTelemetry && root.telemetry.armed) ? VEGATheme.warning : VEGATheme.accent
             detail: qsTr("Read-only HEARTBEAT state; MAV_CMD_DO_SET_MODE returns UNSUPPORTED and ARM_DISARM returns DENIED")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -85,6 +86,7 @@ VEGAPageShell {
                              .arg(root.telemetry.yawDeg.toFixed(1))
                        : qsTr("Unavailable")
             detail: qsTr("6-DOF Mahony estimator (ATTITUDE)")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -103,6 +105,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2").arg(relStr).arg(absStr)
             }
             detail: qsTr("AGL from BMP180 barometer; MSL requires valid 2D/3D GNSS fix")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -121,6 +124,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2").arg(gsStr).arg(asStr)
             }
             detail: qsTr("Ground speed from GPS_RAW_INT.vel when fixed; VFR_HUD airspeed is not emitted by firmware")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -144,6 +148,7 @@ VEGAPageShell {
                     .arg(root.telemetry.gnssLon.toFixed(5))
             }
             detail: qsTr("uBlox NMEA-0183 UART1 receiver")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -168,6 +173,7 @@ VEGAPageShell {
                                      .arg(root.telemetry.commErrors)
                                      .arg(root.telemetry.commDropRatePct.toFixed(2)))
                         : qsTr("Link Inactive")
+            showDivider: false
         }
     }
 
@@ -208,6 +214,7 @@ VEGAPageShell {
             }
             valueColor: (root._hasTelemetry && root._linkLive) ? VEGATheme.success : VEGATheme.warning
             detail: qsTr("Freshness watchdog runs on the shared telemetry model; a live link with a suspended stream is reported as stale, not disconnected")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -226,6 +233,7 @@ VEGAPageShell {
                     .arg(root.telemetry.healthMetricsValid ? qsTr("valid") : qsTr("unavailable"))
             }
             detail: qsTr("Validity reflects received MAVLink fields only; it is not a calibration or hardware-health result")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -244,6 +252,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2 satellites · %3").arg(root.telemetry.gnssFixLabel).arg(sats).arg(hdop)
             }
             detail: qsTr("Fix type, satellite count, and HDOP as reported by GPS_RAW_INT")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -265,6 +274,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2 · %3").arg(volt).arg(current).arg(soc)
             }
             detail: qsTr("SYS_STATUS voltage only; firmware sends current -1 and remaining 255")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -280,6 +290,7 @@ VEGAPageShell {
                     .arg(root.telemetry.cpuLoadPct.toFixed(1))
             }
             detail: qsTr("Firmware-reported SYS_STATUS counters; telemetry interruptions are also tracked by the freshness watchdog")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -288,6 +299,7 @@ VEGAPageShell {
             value: qsTr("Airspeed · Throttle · Climb rate · Battery current · State of charge")
             valueColor: VEGATheme.muted
             detail: qsTr("VFR_HUD is not emitted by VEGA firmware, so these fields are never estimated")
+            showDivider: false
         }
     }
 
@@ -300,7 +312,7 @@ VEGAPageShell {
 
         Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 objectName: "vegaFlightOps_btnArm"
@@ -333,9 +345,9 @@ VEGAPageShell {
             }
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCButton {
                 objectName: "vegaFlightOps_btnQueryVersion"
@@ -372,7 +384,7 @@ VEGAPageShell {
         }
     }
 
-    // 3. Mission Compatibility & Flight Logging Status
+    // 4. Mission Compatibility & Flight Logging Status
     VEGACard {
         objectName: "vegaFlightOps_missionLogCard"
         Layout.fillWidth: true
@@ -391,6 +403,7 @@ VEGAPageShell {
             detail: root._hasTelemetry && root.telemetry.missionLastError !== ""
                         ? root.telemetry.missionLastError
                         : qsTr("MISSION_REQUEST_LIST returns MISSION_COUNT(0); MISSION_COUNT/ITEM upload and MISSION_CLEAR_ALL are unsupported by firmware")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -398,10 +411,11 @@ VEGAPageShell {
             label: qsTr("QGC MAVLink .tlog Recording")
             value: root._hasTelemetry ? root.telemetry.tlogStatusLabel : qsTr("Unavailable")
             detail: qsTr("Native QGC MAVLinkProtocol records raw VEGA streams; STATUSTEXT diagnostics also captured in Safety log")
+            showDivider: false
         }
     }
 
-    // 4. Command Result & Reliability History
+    // 5. Command Result & Reliability History
     VEGACard {
         objectName: "vegaFlightOps_historyCard"
         Layout.fillWidth: true
@@ -410,7 +424,7 @@ VEGAPageShell {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCLabel {
                 objectName: "vegaFlightOps_historyCountLabel"
@@ -439,7 +453,7 @@ VEGAPageShell {
         ColumnLayout {
             objectName: "vegaFlightOps_historyList"
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelHeight * 0.35
+            spacing: VEGATheme.cardBodySpacing * 0.8
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -457,31 +471,41 @@ VEGAPageShell {
                     id: cmdCard
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: cmdCol.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.6
-                    color: VEGATheme.bgElevated
+                    implicitHeight: cmdCol.implicitHeight + VEGATheme.cardHeaderPaddingV
+                    color: VEGATheme.bgInset
                     border.width: 1
-                    border.color: cmdCard.modelData.isError ? VEGATheme.warning : VEGATheme.success
-                    radius: 0
+                    border.color: VEGATheme.borderDivider
+                    radius: 2
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 2
+                        color: cmdCard.modelData.isError ? VEGATheme.warning : VEGATheme.success
+                    }
 
                     ColumnLayout {
                         id: cmdCol
                         anchors.fill: parent
-                        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.3
-                        spacing: ScreenTools.defaultFontPixelHeight * 0.1
+                        anchors.leftMargin: VEGATheme.cardPadding * 0.75 + 2
+                        anchors.rightMargin: VEGATheme.cardPadding * 0.75
+                        anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.5
+                        anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.5
+                        spacing: VEGATheme.rowSpacing
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: ScreenTools.defaultFontPixelWidth * 0.6
 
                             QGCLabel {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 text: qsTr("[%1] %2").arg(cmdCard.modelData.resultLabel).arg(cmdCard.modelData.commandName)
                                 color: cmdCard.modelData.isError ? VEGATheme.warning : VEGATheme.success
                                 font.pointSize: ScreenTools.smallFontPointSize
                                 font.bold: true
-                            }
-
-                            Item {
-                                Layout.fillWidth: true
+                                elide: Text.ElideRight
                             }
 
                             QGCLabel {

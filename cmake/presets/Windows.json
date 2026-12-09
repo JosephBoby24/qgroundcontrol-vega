@@ -19,7 +19,11 @@
       "name": "Windows",
       "displayName": "Windows x64 Release",
       "inherits": ["release", "windows-base"],
-      "binaryDir": "${sourceDir}/build/Windows"
+      "binaryDir": "${sourceDir}/build/Windows",
+      "cacheVariables": {
+        "QGC_STABLE_BUILD": "ON",
+        "QGC_WINDOWS_INSTALLER_FILE_NAME": "VEGA-QGroundControl-Setup-x64"
+      }
     },
     {
       "name": "Windows-debug",

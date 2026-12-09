@@ -141,89 +141,153 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: ScreenTools.defaultFontPixelWidth * 0.5
-        spacing: ScreenTools.defaultFontPixelWidth * 0.75
+        spacing: 0
 
-        // Stock QGC setup navigation rail.
+        // Structured VEGA engineering setup navigation rail
         Rectangle {
             Layout.fillHeight: true
-            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 20
+            Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 23.5
             color: VEGATheme.bgSecondary
-            border.width: 1
-            border.color: VEGATheme.borderSubtle
             radius: 0
 
-            QGCFlickable {
-                objectName: "vegaConfig_navFlickable"
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: ScreenTools.defaultFontPixelWidth * 0.35
-                contentWidth: width
-                contentHeight: navColumn.implicitHeight
-                flickableDirection: Flickable.VerticalFlick
-                clip: true
+                spacing: 0
 
-                ColumnLayout {
-                    id: navColumn
-                    width: parent.width
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.1
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: railTitle.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.9
+                    color: VEGATheme.bgElevated
 
-                    Repeater {
-                        model: root._navItems
+                    ColumnLayout {
+                        id: railTitle
+                        anchors.fill: parent
+                        anchors.leftMargin: ScreenTools.defaultFontPixelWidth * 0.95
+                        anchors.rightMargin: ScreenTools.defaultFontPixelWidth * 0.75
+                        anchors.topMargin: ScreenTools.defaultFontPixelHeight * 0.45
+                        anchors.bottomMargin: ScreenTools.defaultFontPixelHeight * 0.45
+                        spacing: 0
 
-                        Button {
-                            id: navButton
-                            objectName: "vegaConfig_nav_" + modelData.id
+                        QGCLabel {
                             Layout.fillWidth: true
-                            leftPadding: ScreenTools.defaultFontPixelWidth * 0.65
-                            rightPadding: ScreenTools.defaultFontPixelWidth * 0.65
-                            topPadding: ScreenTools.defaultFontPixelHeight * 0.45
-                            bottomPadding: ScreenTools.defaultFontPixelHeight * 0.45
-                            hoverEnabled: !ScreenTools.isMobile
+                            text: qsTr("VEGA ARIES")
+                            color: VEGATheme.textPrimary
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            font.bold: true
+                            font.letterSpacing: 0.6
+                            elide: Text.ElideRight
+                        }
 
-                            required property var modelData
+                        QGCLabel {
+                            Layout.fillWidth: true
+                            text: qsTr("Vehicle Setup")
+                            color: VEGATheme.muted
+                            font.pointSize: ScreenTools.smallFontPointSize * 0.9
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
 
-                            readonly property bool selected: root._selectedId === modelData.id
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: VEGATheme.borderDivider
+                }
 
-                            background: Rectangle {
-                                color: navButton.selected
-                                           ? VEGATheme.selection
-                                           : (navButton.hovered ? VEGATheme.bgElevated : "transparent")
-                                radius: 0
-                            }
+                QGCFlickable {
+                    objectName: "vegaConfig_navFlickable"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.margins: ScreenTools.defaultFontPixelWidth * 0.35
+                    contentWidth: width
+                    contentHeight: navColumn.implicitHeight
+                    flickableDirection: Flickable.VerticalFlick
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
 
-                            contentItem: RowLayout {
-                                spacing: ScreenTools.defaultFontPixelWidth * 0.6
+                    ColumnLayout {
+                        id: navColumn
+                        width: parent.width
+                        spacing: ScreenTools.defaultFontPixelHeight * 0.14
 
-                                QGCColoredImage {
-                                    Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 1.05
-                                    Layout.preferredHeight: Layout.preferredWidth
-                                    source: navButton.modelData.icon
-                                    color: navButton.selected ? VEGATheme.selectionText : VEGATheme.textSecondary
-                                    fillMode: Image.PreserveAspectFit
+                        Repeater {
+                            model: root._navItems
+
+                            Button {
+                                id: navButton
+                                objectName: "vegaConfig_nav_" + modelData.id
+                                Layout.fillWidth: true
+                                leftPadding: ScreenTools.defaultFontPixelWidth * 0.75
+                                rightPadding: ScreenTools.defaultFontPixelWidth * 0.65
+                                topPadding: ScreenTools.defaultFontPixelHeight * 0.46
+                                bottomPadding: ScreenTools.defaultFontPixelHeight * 0.46
+                                hoverEnabled: !ScreenTools.isMobile
+
+                                required property var modelData
+
+                                readonly property bool selected: root._selectedId === modelData.id
+
+                                background: Rectangle {
+                                    color: navButton.selected
+                                               ? VEGATheme.selectionSubtle
+                                               : (navButton.hovered ? VEGATheme.bgElevated : "transparent")
+                                    border.width: navButton.selected ? 1 : 0
+                                    border.color: VEGATheme.borderSubtle
+                                    radius: 2
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        width: 3
+                                        color: VEGATheme.accent
+                                        visible: navButton.selected
+                                    }
                                 }
 
-                                QGCLabel {
-                                    Layout.fillWidth: true
-                                    text: navButton.modelData.label
-                                    color: navButton.selected ? VEGATheme.selectionText : VEGATheme.textPrimary
-                                    font.pointSize: ScreenTools.defaultFontPointSize
-                                    elide: Text.ElideRight
-                                }
-                            }
+                                contentItem: RowLayout {
+                                    spacing: ScreenTools.defaultFontPixelWidth * 0.65
 
-                            onClicked: root._selectPage(modelData.id, modelData.source)
+                                    QGCColoredImage {
+                                        Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 1.05
+                                        Layout.preferredHeight: Layout.preferredWidth
+                                        source: navButton.modelData.icon
+                                        color: navButton.selected ? VEGATheme.accent : VEGATheme.textSecondary
+                                        fillMode: Image.PreserveAspectFit
+                                    }
+
+                                    QGCLabel {
+                                        Layout.fillWidth: true
+                                        text: navButton.modelData.label
+                                        color: navButton.selected ? VEGATheme.textPrimary : VEGATheme.textSecondary
+                                        font.pointSize: ScreenTools.defaultFontPointSize
+                                        font.bold: navButton.selected
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                onClicked: root._selectPage(modelData.id, modelData.source)
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Page content area.
+        // Hairline divider separating navigation rail from content area
+        Rectangle {
+            Layout.fillHeight: true
+            implicitWidth: 1
+            color: VEGATheme.borderSubtle
+        }
+
+        // Page content area
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: VEGATheme.bgPrimary
             radius: 0
+            clip: true
 
             Loader {
                 id: pageLoader

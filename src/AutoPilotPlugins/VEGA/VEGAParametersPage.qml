@@ -20,6 +20,8 @@ Item {
                                                 : null)
     readonly property var _selectedEntry: _controller ? _controller.selectedEntry : null
     readonly property bool _hasController: _controller !== null
+    readonly property bool _splitSideBySide: root.width >= ScreenTools.defaultFontPixelWidth * 84
+    readonly property bool _compactFilters: root.width < ScreenTools.defaultFontPixelWidth * 105
 
     function _writeStateColor(state) {
         switch (state) {
@@ -52,49 +54,33 @@ Item {
         }
     }
 
-    function _bannerBgColor(severity) {
-        switch (severity) {
-        case VEGAParameterController.BannerSeverity.Success:
-            return VEGATheme.successSubtle
-        case VEGAParameterController.BannerSeverity.Warning:
-            return VEGATheme.warningSubtle
-        case VEGAParameterController.BannerSeverity.Error:
-            return VEGATheme.errorSubtle
-        case VEGAParameterController.BannerSeverity.Info:
-        default:
-            return VEGATheme.accentSubtle
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.5
-        spacing: ScreenTools.defaultFontPixelHeight * 0.7
+        anchors.leftMargin: VEGATheme.pageMarginH
+        anchors.rightMargin: VEGATheme.pageMarginH
+        anchors.topMargin: VEGATheme.pageMarginV
+        anchors.bottomMargin: VEGATheme.pageMarginV
+        spacing: VEGATheme.sectionSpacing * 0.85
 
-        // Header + Refresh controls
-        Rectangle {
+        // Page header and status actions
+        ColumnLayout {
             Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + ScreenTools.defaultFontPixelHeight * 1.1
-            color: VEGATheme.bgSecondary
-            border.width: 1
-            border.color: VEGATheme.borderSubtle
-            radius: 0
+            spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
             RowLayout {
-                id: headerRow
-                anchors.fill: parent
-                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.6
-                spacing: ScreenTools.defaultFontPixelWidth * 1.5
+                Layout.fillWidth: true
+                spacing: VEGATheme.controlGap
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.15
+                    Layout.minimumWidth: 0
+                    spacing: VEGATheme.rowSpacing
 
                     QGCLabel {
                         Layout.fillWidth: true
                         text: qsTr("Parameters")
                         color: VEGATheme.textPrimary
-                        font.pointSize: ScreenTools.largeFontPointSize
+                        font.pointSize: ScreenTools.largeFontPointSize * 0.95
                         font.bold: true
                     }
 
@@ -110,6 +96,7 @@ Item {
 
                 VEGAStatusBadge {
                     objectName: "vegaParams_readStateBadge"
+                    Layout.alignment: Qt.AlignVCenter
                     capabilityState: {
                         if (!root._hasController) {
                             return VEGACapabilityModel.Unknown
@@ -144,16 +131,22 @@ Item {
                     }
                 }
             }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: VEGATheme.borderDivider
+            }
         }
 
         // Permanent RAM-only truth banner
         VEGAPhaseNoticeBanner {
             objectName: "vegaParams_ramWarningBanner"
             Layout.fillWidth: true
+            tagLabel: qsTr("Volatile RAM")
             title: qsTr("RAM-Only Parameter Storage (Volatile)")
             message: qsTr("VEGA ARIES stores parameters in RAM only. Confirmed writes take effect immediately in active RAM but will NOT survive a board reboot. Non-volatile flash save is not implemented.")
             accentColor: VEGATheme.warning
-            backgroundColor: VEGATheme.warningSubtle
         }
 
         // Dynamic operation status banner
@@ -161,17 +154,28 @@ Item {
             objectName: "vegaParams_statusBanner"
             Layout.fillWidth: true
             visible: root._hasController && root._controller.lastBannerMessage !== ""
-            implicitHeight: statusBannerRow.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.9
-            color: root._hasController ? root._bannerBgColor(root._controller.lastBannerSeverity) : VEGATheme.mutedSubtle
+            implicitHeight: statusBannerRow.implicitHeight + VEGATheme.cardPadding * 0.9
+            color: VEGATheme.bgElevated
             border.width: 1
-            border.color: root._hasController ? root._bannerColor(root._controller.lastBannerSeverity) : VEGATheme.borderSubtle
-            radius: 0
+            border.color: VEGATheme.borderSubtle
+            radius: 2
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 2
+                color: root._hasController ? root._bannerColor(root._controller.lastBannerSeverity) : VEGATheme.borderSubtle
+            }
 
             RowLayout {
                 id: statusBannerRow
                 anchors.fill: parent
-                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.45
-                spacing: ScreenTools.defaultFontPixelWidth
+                anchors.leftMargin: VEGATheme.cardPadding + 2
+                anchors.rightMargin: VEGATheme.cardPadding
+                anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.6
+                anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.6
+                spacing: VEGATheme.controlGap
 
                 QGCLabel {
                     objectName: "vegaParams_statusBannerText"
@@ -184,147 +188,209 @@ Item {
             }
         }
 
-        // Search and Filter Controls
+        // Responsive Search and Filter Controls
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: filterGrid.implicitHeight + ScreenTools.defaultFontPixelHeight
+            implicitHeight: filterColumn.implicitHeight + VEGATheme.cardHeaderPaddingV * 1.4
             color: VEGATheme.bgSecondary
             border.width: 1
             border.color: VEGATheme.borderSubtle
-            radius: 0
+            radius: 2
 
-            RowLayout {
-                id: filterGrid
+            ColumnLayout {
+                id: filterColumn
                 anchors.fill: parent
-                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.5
-                spacing: ScreenTools.defaultFontPixelWidth * 0.8
+                anchors.leftMargin: VEGATheme.cardPadding
+                anchors.rightMargin: VEGATheme.cardPadding
+                anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.7
+                anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.7
+                spacing: VEGATheme.cardBodySpacing
 
-                QGCTextField {
-                    id: searchField
-                    objectName: "vegaParams_searchField"
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 18
-                    placeholderText: qsTr("Search name, description, or category...")
-                    text: root._hasController ? root._controller.searchText : ""
-                    onTextChanged: {
-                        if (root._controller && root._controller.searchText !== text) {
-                            root._controller.searchText = text
+                    spacing: VEGATheme.controlGap
+
+                    QGCTextField {
+                        id: searchField
+                        objectName: "vegaParams_searchField"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 16
+                        placeholderText: qsTr("Search name, description, or category...")
+                        text: root._hasController ? root._controller.searchText : ""
+                        onTextChanged: {
+                            if (root._controller && root._controller.searchText !== text) {
+                                root._controller.searchText = text
+                            }
+                        }
+                    }
+
+                    QGCComboBox {
+                        id: categoryCombo
+                        objectName: "vegaParams_categoryFilter"
+                        visible: !root._compactFilters
+                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
+                        model: root._hasController ? root._controller.availableCategories : [qsTr("All")]
+                        currentIndex: {
+                            if (!root._hasController) {
+                                return 0
+                            }
+                            const idx = root._controller.availableCategories.indexOf(root._controller.categoryFilter)
+                            return idx >= 0 ? idx : 0
+                        }
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.categoryFilter = textAt(index)
+                            }
+                        }
+                    }
+
+                    QGCComboBox {
+                        id: typeCombo
+                        objectName: "vegaParams_typeFilter"
+                        visible: !root._compactFilters
+                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 11
+                        model: root._hasController ? root._controller.availableTypes : [qsTr("All")]
+                        currentIndex: {
+                            if (!root._hasController) {
+                                return 0
+                            }
+                            const idx = root._controller.availableTypes.indexOf(root._controller.typeFilter)
+                            return idx >= 0 ? idx : 0
+                        }
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.typeFilter = textAt(index)
+                            }
+                        }
+                    }
+
+                    QGCComboBox {
+                        id: editableCombo
+                        objectName: "vegaParams_editableFilter"
+                        visible: !root._compactFilters
+                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
+                        model: ["All", "Writable", "Read-Only"]
+                        currentIndex: root._hasController ? Math.max(0, model.indexOf(root._controller.editableFilter)) : 0
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.editableFilter = textAt(index)
+                            }
+                        }
+                    }
+
+                    QGCComboBox {
+                        id: stateCombo
+                        objectName: "vegaParams_stateFilter"
+                        visible: !root._compactFilters
+                        Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 15
+                        model: ["All", "Modified", "Pending / Failed", "Missing"]
+                        currentIndex: root._hasController ? Math.max(0, model.indexOf(root._controller.stateFilter)) : 0
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.stateFilter = textAt(index)
+                            }
+                        }
+                    }
+
+                    QGCButton {
+                        objectName: "vegaParams_clearFiltersButton"
+                        text: qsTr("Clear")
+                        onClicked: {
+                            if (root._controller) {
+                                root._controller.clearFilters()
+                            }
                         }
                     }
                 }
 
-                QGCComboBox {
-                    id: categoryCombo
-                    objectName: "vegaParams_categoryFilter"
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 18
-                    model: root._hasController ? root._controller.availableCategories : [qsTr("All")]
-                    currentIndex: {
-                        if (!root._hasController) {
-                            return 0
-                        }
-                        const idx = root._controller.availableCategories.indexOf(root._controller.categoryFilter)
-                        return idx >= 0 ? idx : 0
-                    }
-                    onActivated: function(index) {
-                        if (root._controller) {
-                            root._controller.categoryFilter = textAt(index)
-                        }
-                    }
-                }
+                Flow {
+                    Layout.fillWidth: true
+                    visible: root._compactFilters
+                    spacing: VEGATheme.controlGap
 
-                QGCComboBox {
-                    id: typeCombo
-                    objectName: "vegaParams_typeFilter"
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 11
-                    model: root._hasController ? root._controller.availableTypes : [qsTr("All")]
-                    currentIndex: {
-                        if (!root._hasController) {
-                            return 0
-                        }
-                        const idx = root._controller.availableTypes.indexOf(root._controller.typeFilter)
-                        return idx >= 0 ? idx : 0
-                    }
-                    onActivated: function(index) {
-                        if (root._controller) {
-                            root._controller.typeFilter = textAt(index)
+                    QGCComboBox {
+                        width: ScreenTools.defaultFontPixelWidth * 16
+                        model: root._hasController ? root._controller.availableCategories : [qsTr("All")]
+                        currentIndex: categoryCombo.currentIndex
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.categoryFilter = textAt(index)
+                            }
                         }
                     }
-                }
 
-                QGCComboBox {
-                    id: editableCombo
-                    objectName: "vegaParams_editableFilter"
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 13
-                    model: ["All", "Writable", "Read-Only"]
-                    currentIndex: root._hasController ? Math.max(0, model.indexOf(root._controller.editableFilter)) : 0
-                    onActivated: function(index) {
-                        if (root._controller) {
-                            root._controller.editableFilter = textAt(index)
+                    QGCComboBox {
+                        width: ScreenTools.defaultFontPixelWidth * 11
+                        model: root._hasController ? root._controller.availableTypes : [qsTr("All")]
+                        currentIndex: typeCombo.currentIndex
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.typeFilter = textAt(index)
+                            }
                         }
                     }
-                }
 
-                QGCComboBox {
-                    id: stateCombo
-                    objectName: "vegaParams_stateFilter"
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 16
-                    model: ["All", "Modified", "Pending / Failed", "Missing"]
-                    currentIndex: root._hasController ? Math.max(0, model.indexOf(root._controller.stateFilter)) : 0
-                    onActivated: function(index) {
-                        if (root._controller) {
-                            root._controller.stateFilter = textAt(index)
+                    QGCComboBox {
+                        width: ScreenTools.defaultFontPixelWidth * 12
+                        model: ["All", "Writable", "Read-Only"]
+                        currentIndex: editableCombo.currentIndex
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.editableFilter = textAt(index)
+                            }
                         }
                     }
-                }
 
-                QGCButton {
-                    objectName: "vegaParams_clearFiltersButton"
-                    text: qsTr("Clear")
-                    onClicked: {
-                        if (root._controller) {
-                            root._controller.clearFilters()
+                    QGCComboBox {
+                        width: ScreenTools.defaultFontPixelWidth * 15
+                        model: ["All", "Modified", "Pending / Failed", "Missing"]
+                        currentIndex: stateCombo.currentIndex
+                        onActivated: function(index) {
+                            if (root._controller) {
+                                root._controller.stateFilter = textAt(index)
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Main Split Browser: Parameter List (left) + Detail & Editor (right)
-        RowLayout {
+        // Main Split Browser: Parameter List + Detail & Editor
+        GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: ScreenTools.defaultFontPixelWidth * 1.1
+            columns: root._splitSideBySide ? 2 : 1
+            columnSpacing: VEGATheme.gridGap
+            rowSpacing: VEGATheme.gridGap
 
-            // Left: Parameter List
+            // Parameter List
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: root.width * 0.54
+                Layout.preferredWidth: root._splitSideBySide ? Math.round(root.width * 0.52) : -1
+                Layout.minimumHeight: root._splitSideBySide ? 0 : ScreenTools.defaultFontPixelHeight * 14
                 color: VEGATheme.bgSecondary
                 border.width: 1
                 border.color: VEGATheme.borderSubtle
-                radius: 0
+                radius: 2
+                clip: true
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: ScreenTools.defaultFontPixelHeight * 0.6
-                    spacing: ScreenTools.defaultFontPixelHeight * 0.5
+                    anchors.margins: VEGATheme.cardPadding * 0.8
+                    spacing: VEGATheme.cardBodySpacing
 
-                    RowLayout {
+                    QGCLabel {
+                        objectName: "vegaParams_countLabel"
                         Layout.fillWidth: true
-
-                        QGCLabel {
-                            objectName: "vegaParams_countLabel"
-                            Layout.fillWidth: true
-                            text: root._hasController
-                                      ? qsTr("Showing %1 of %2 parameters (%3 loaded from vehicle)")
-                                            .arg(root._controller.parameterModel.count)
-                                            .arg(root._controller.expectedCount)
-                                            .arg(root._controller.loadedCount)
-                                      : qsTr("No parameter model loaded")
-                            color: VEGATheme.textSecondary
-                            font.pointSize: ScreenTools.smallFontPointSize
-                        }
+                        text: root._hasController
+                                  ? qsTr("Showing %1 of %2 parameters (%3 loaded from vehicle)")
+                                        .arg(root._controller.parameterModel.count)
+                                        .arg(root._controller.expectedCount)
+                                        .arg(root._controller.loadedCount)
+                                  : qsTr("No parameter model loaded")
+                        color: VEGATheme.textSecondary
+                        font.pointSize: ScreenTools.smallFontPointSize
                     }
 
                     ListView {
@@ -351,12 +417,22 @@ Item {
                                                              root._selectedEntry.name === entry.name
 
                             objectName: "vegaParams_row_" + entry.name
-                            width: paramListView.width - ScreenTools.defaultFontPixelWidth * 0.8
-                            height: Math.round(ScreenTools.defaultFontPixelHeight * 3.8)
+                            width: Math.max(0, paramListView.width - ScreenTools.defaultFontPixelWidth * 0.9)
+                            height: Math.max(Math.round(ScreenTools.defaultFontPixelHeight * 3.8),
+                                             Math.ceil(rowContent.implicitHeight + VEGATheme.cardHeaderPaddingV * 1.4))
                             color: rowDelegate.isSelected ? VEGATheme.selectionSubtle : VEGATheme.bgElevated
                             border.width: 1
-                            border.color: rowDelegate.isSelected ? VEGATheme.selection : VEGATheme.borderSubtle
-                            radius: 0
+                            border.color: rowDelegate.isSelected ? VEGATheme.accent : VEGATheme.borderDivider
+                            radius: 2
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: 2
+                                color: VEGATheme.accent
+                                visible: rowDelegate.isSelected
+                            }
 
                             MouseArea {
                                 anchors.fill: parent
@@ -370,20 +446,24 @@ Item {
                             RowLayout {
                                 id: rowContent
                                 anchors.fill: parent
-                                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.45
-                                spacing: ScreenTools.defaultFontPixelWidth
+                                anchors.leftMargin: VEGATheme.cardPadding * 0.8 + 2
+                                anchors.rightMargin: VEGATheme.cardPadding * 0.8
+                                anchors.topMargin: VEGATheme.rowPaddingV
+                                anchors.bottomMargin: VEGATheme.rowPaddingV
+                                spacing: VEGATheme.controlGap
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: ScreenTools.defaultFontPixelHeight * 0.15
+                                    Layout.minimumWidth: 0
+                                    spacing: VEGATheme.rowSpacing
 
-                                    RowLayout {
+                                    Flow {
                                         Layout.fillWidth: true
                                         spacing: ScreenTools.defaultFontPixelWidth * 0.6
 
                                         QGCLabel {
                                             text: rowDelegate.entry.name
-                                            color: rowDelegate.isSelected ? VEGATheme.selection : VEGATheme.textPrimary
+                                            color: rowDelegate.isSelected ? VEGATheme.accent : VEGATheme.textPrimary
                                             font.pointSize: ScreenTools.defaultFontPointSize
                                             font.bold: true
                                         }
@@ -396,9 +476,10 @@ Item {
 
                                         QGCLabel {
                                             visible: rowDelegate.entry.readOnly
-                                            text: qsTr("Read-only")
-                                            color: VEGATheme.textSecondary
-                                            font.pointSize: ScreenTools.smallFontPointSize
+                                            text: qsTr("READ-ONLY")
+                                            color: VEGATheme.muted
+                                            font.pointSize: ScreenTools.smallFontPointSize * 0.92
+                                            font.bold: true
                                         }
 
                                         QGCLabel {
@@ -440,43 +521,52 @@ Item {
                 }
             }
 
-            // Right: Detail & Editor Pane
+            // Detail & Editor Pane
             Rectangle {
                 objectName: "vegaParams_detailPane"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: root.width * 0.46
+                Layout.preferredWidth: root._splitSideBySide ? Math.round(root.width * 0.48) : -1
+                Layout.minimumHeight: root._splitSideBySide ? 0 : ScreenTools.defaultFontPixelHeight * 16
                 color: VEGATheme.bgSecondary
                 border.width: 1
                 border.color: VEGATheme.borderSubtle
-                radius: 0
+                radius: 2
+                clip: true
 
                 QGCFlickable {
                     objectName: "vegaParams_detailFlickable"
                     anchors.fill: parent
-                    anchors.margins: ScreenTools.defaultFontPixelHeight * 0.75
+                    anchors.margins: VEGATheme.cardPadding
                     contentWidth: width
                     contentHeight: detailColumn.implicitHeight + ScreenTools.defaultFontPixelHeight
                     flickableDirection: Flickable.VerticalFlick
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
 
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                    }
+
                     ColumnLayout {
                         id: detailColumn
                         width: parent.width
-                        spacing: ScreenTools.defaultFontPixelHeight * 0.75
+                        spacing: VEGATheme.cardBodySpacing * 1.4
                         visible: root._selectedEntry !== null
 
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: VEGATheme.controlGap
 
                             QGCLabel {
                                 objectName: "vegaParams_detailName"
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 text: root._selectedEntry ? root._selectedEntry.name : ""
                                 color: VEGATheme.accent
-                                font.pointSize: ScreenTools.largeFontPointSize
+                                font.pointSize: ScreenTools.largeFontPointSize * 0.92
                                 font.bold: true
+                                wrapMode: Text.WordWrap
                             }
 
                             QGCLabel {
@@ -506,6 +596,8 @@ Item {
                             detail: root._selectedEntry && !root._selectedEntry.presentOnVehicle
                                         ? qsTr("Not yet received from vehicle")
                                         : qsTr("Confirmed via MAVLink PARAM_VALUE")
+                            labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 19)
+                            showDivider: true
                         }
 
                         VEGAKeyValueRow {
@@ -516,6 +608,8 @@ Item {
                                              .arg(root._selectedEntry.index)
                                              .arg(root._selectedEntry.typeLabel)
                                        : ""
+                            labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 19)
+                            showDivider: true
                         }
 
                         VEGAKeyValueRow {
@@ -529,12 +623,14 @@ Item {
                             detail: root._selectedEntry && root._selectedEntry.units !== ""
                                         ? qsTr("Units: %1 · Volatile RAM storage (resets on reboot)").arg(root._selectedEntry.units)
                                         : qsTr("Volatile RAM storage (resets on reboot)")
+                            labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 19)
+                            showDivider: false
                         }
 
                         Rectangle {
                             Layout.fillWidth: true
                             height: 1
-                            color: VEGATheme.borderSubtle
+                            color: VEGATheme.borderDivider
                         }
 
                         QGCLabel {
@@ -613,7 +709,7 @@ Item {
                             objectName: "vegaParams_detailStatusBox"
                             Layout.fillWidth: true
                             visible: root._selectedEntry !== null && root._selectedEntry.statusMessage !== ""
-                            implicitHeight: detailStatusLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.7
+                            implicitHeight: detailStatusLabel.implicitHeight + VEGATheme.cardHeaderPaddingV * 1.1
                             color: VEGATheme.bgElevated
                             border.width: 1
                             border.color: root._selectedEntry
@@ -621,13 +717,13 @@ Item {
                                                      ? VEGATheme.error
                                                      : root._writeStateColor(root._selectedEntry.writeState))
                                               : VEGATheme.borderSubtle
-                            radius: 0
+                            radius: 2
 
                             QGCLabel {
                                 id: detailStatusLabel
                                 objectName: "vegaParams_detailStatusLabel"
                                 anchors.fill: parent
-                                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.35
+                                anchors.margins: ScreenTools.defaultFontPixelHeight * 0.38
                                 text: root._selectedEntry ? root._selectedEntry.statusMessage : ""
                                 color: root._selectedEntry && !root._selectedEntry.draftValid
                                            ? VEGATheme.error
@@ -638,9 +734,9 @@ Item {
                         }
 
                         // Action Buttons
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true
-                            spacing: ScreenTools.defaultFontPixelWidth
+                            spacing: VEGATheme.controlGap
 
                             QGCButton {
                                 objectName: "vegaParams_applyButton"

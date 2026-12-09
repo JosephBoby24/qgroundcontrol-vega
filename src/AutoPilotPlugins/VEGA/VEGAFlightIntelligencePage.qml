@@ -30,20 +30,40 @@ VEGAPageShell {
         return VEGATheme.success
     }
 
+    function _severityBgColor(severity) {
+        if (severity === 2) {
+            return VEGATheme.errorSubtle
+        }
+        if (severity === 1) {
+            return VEGATheme.warningSubtle
+        }
+        return VEGATheme.successSubtle
+    }
+
+    function _severityLabel(severity) {
+        if (severity === 2) {
+            return qsTr("ERROR")
+        }
+        if (severity === 1) {
+            return qsTr("WARNING")
+        }
+        return qsTr("INFO")
+    }
+
     VEGAPageHeader {
         Layout.fillWidth: true
         title: qsTr("Flight Intelligence & Diagnostics")
-        description: qsTr("Session analytics, vehicle health diagnostics, sensor / GNSS health, an event timeline, and offline telemetry log summaries. All values are derived from VEGA ARIES telemetry that was actually received.")
+        description: qsTr("Session analytics, vehicle health diagnostics, sensor / GNSS health, an event timeline, and offline telemetry log summaries.")
         capabilityState: root.capabilities ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaIntel_dataNotice"
         Layout.fillWidth: true
+        tagLabel: qsTr("Telemetry Truth")
         title: qsTr("Measured Data Only — Nothing Is Synthesized")
         message: qsTr("Measured values come from MAVLink messages the firmware emits. Calculated values (duration, availability, speed statistics, altitude range) are labelled as calculated and only use valid, fresh samples. Unsupported VEGA measurements — airspeed, battery current, state of charge, magnetometer and calibration results — are shown as unavailable, and missing telemetry is never reported as a hardware fault.")
         accentColor: VEGATheme.accent
-        backgroundColor: VEGATheme.accentSubtle
     }
 
     // 1. Session Analytics (Stage 5.1)
@@ -73,6 +93,7 @@ VEGAPageShell {
                               .arg(root.analytics.sampleCount)
                               .arg(root.analytics.freshSampleCount)
                         : qsTr("No active vehicle link")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -87,6 +108,7 @@ VEGAPageShell {
                               .arg((root.analytics.totalStaleMs / 1000).toFixed(1))
                               .arg((root.analytics.longestStaleMs / 1000).toFixed(1))
                         : qsTr("No analytics model")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -100,6 +122,7 @@ VEGAPageShell {
             detail: (root.analytics && root.analytics.groundSpeedMeasured)
                         ? qsTr("%1 valid sample(s) from GPS_RAW_INT.vel with a fix. This is ground speed, not airspeed.").arg(root.analytics.groundSpeedSampleCount)
                         : qsTr("No valid GNSS fix sample. VEGA firmware does not emit VFR_HUD airspeed.")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -112,6 +135,7 @@ VEGAPageShell {
                              .arg(root.analytics.altitudeDeltaM.toFixed(2))
                        : qsTr("Not measured")
             detail: root.analytics ? root.analytics.altitudeSourceLabel : qsTr("No analytics model")
+            showDivider: false
         }
 
         QGCLabel {
@@ -170,7 +194,7 @@ VEGAPageShell {
         ColumnLayout {
             objectName: "vegaIntel_diagList"
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelHeight * 0.3
+            spacing: VEGATheme.cardBodySpacing * 0.8
 
             Repeater {
                 model: root.diagnostics ? root.diagnostics.diagnostics : []
@@ -179,17 +203,28 @@ VEGAPageShell {
                     id: diagRow
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: diagCol.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.5
-                    color: VEGATheme.bgElevated
-                    radius: 0
+                    implicitHeight: diagCol.implicitHeight + VEGATheme.cardHeaderPaddingV
+                    color: VEGATheme.bgInset
+                    radius: 2
                     border.width: 1
-                    border.color: root._severityColor(diagRow.modelData.severity)
+                    border.color: VEGATheme.borderDivider
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 2
+                        color: root._severityColor(diagRow.modelData.severity)
+                    }
 
                     ColumnLayout {
                         id: diagCol
                         anchors.fill: parent
-                        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.3
-                        spacing: ScreenTools.defaultFontPixelHeight * 0.1
+                        anchors.leftMargin: VEGATheme.cardPadding * 0.75 + 2
+                        anchors.rightMargin: VEGATheme.cardPadding * 0.75
+                        anchors.topMargin: VEGATheme.cardHeaderPaddingV * 0.5
+                        anchors.bottomMargin: VEGATheme.cardHeaderPaddingV * 0.5
+                        spacing: VEGATheme.rowSpacing
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -204,6 +239,7 @@ VEGAPageShell {
 
                             QGCLabel {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 text: qsTr("%1 · %2 · %3")
                                           .arg(diagRow.modelData.id)
                                           .arg(diagRow.modelData.category)
@@ -267,6 +303,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2 satellites").arg(root.telemetry.gnssFixLabel).arg(sats)
             }
             detail: qsTr("GPS_RAW_INT fix type and satellite count as reported by the external uBlox receiver")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -284,6 +321,7 @@ VEGAPageShell {
                 return qsTr("%1 · %2 · %3").arg(pos).arg(msl).arg(hdop)
             }
             detail: qsTr("GNSS accuracy in metres is not reported by this firmware; HDOP is shown as received")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -299,6 +337,7 @@ VEGAPageShell {
                 return root.telemetry.telemetryStale ? qsTr("Telemetry stale") : qsTr("Fresh (%1 ms)").arg(root.telemetry.telemetryAgeMs)
             }
             detail: qsTr("Data loss is detected from the shared telemetry freshness watchdog, not from a fabricated sensor status")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -314,6 +353,7 @@ VEGAPageShell {
                     .arg(root.telemetry.rcTelemetryValid ? qsTr("valid") : qsTr("unavailable"))
                     .arg(root.telemetry.healthMetricsValid ? qsTr("valid") : qsTr("unavailable"))
             }
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -322,6 +362,7 @@ VEGAPageShell {
             value: qsTr("Airspeed · Battery current · State of charge · Magnetometer · IMU/compass calibration results")
             valueColor: VEGATheme.muted
             detail: qsTr("VFR_HUD is not emitted, SYS_STATUS sends current -1 / remaining 255, and VEGA firmware exposes no magnetometer or calibration result message")
+            showDivider: false
         }
     }
 
@@ -334,7 +375,7 @@ VEGAPageShell {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCLabel {
                 objectName: "vegaIntel_eventCount"
@@ -360,7 +401,7 @@ VEGAPageShell {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelHeight * 0.2
+            spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -374,38 +415,61 @@ VEGAPageShell {
             Repeater {
                 model: root.diagnostics ? root.diagnostics.events : []
 
-                RowLayout {
-                    id: eventRow
+                ColumnLayout {
+                    id: eventBlock
                     required property var modelData
                     Layout.fillWidth: true
-                    spacing: ScreenTools.defaultFontPixelWidth * 0.5
+                    spacing: ScreenTools.defaultFontPixelHeight * 0.2
 
                     Rectangle {
-                        width: ScreenTools.defaultFontPixelHeight * 0.45
-                        height: width
-                        radius: width / 2
-                        color: root._severityColor(eventRow.modelData.severity)
-                    }
-
-                    QGCLabel {
-                        text: eventRow.modelData.timestamp
-                        color: VEGATheme.muted
-                        font.pointSize: ScreenTools.smallFontPointSize
-                    }
-
-                    QGCLabel {
-                        text: eventRow.modelData.category
-                        color: VEGATheme.accent
-                        font.pointSize: ScreenTools.smallFontPointSize
-                        font.bold: true
-                    }
-
-                    QGCLabel {
                         Layout.fillWidth: true
-                        text: eventRow.modelData.description
-                        color: VEGATheme.textSecondary
-                        font.pointSize: ScreenTools.smallFontPointSize
-                        wrapMode: Text.WordWrap
+                        implicitHeight: 1
+                        color: VEGATheme.borderDivider
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: ScreenTools.defaultFontPixelWidth * 0.6
+
+                        Rectangle {
+                            implicitWidth: ScreenTools.defaultFontPixelWidth * 8.2
+                            implicitHeight: eventSevLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.22
+                            color: root._severityBgColor(eventBlock.modelData.severity)
+                            border.width: 1
+                            border.color: root._severityColor(eventBlock.modelData.severity)
+                            radius: 2
+
+                            QGCLabel {
+                                id: eventSevLabel
+                                anchors.centerIn: parent
+                                text: root._severityLabel(eventBlock.modelData.severity)
+                                color: root._severityColor(eventBlock.modelData.severity)
+                                font.pointSize: ScreenTools.smallFontPointSize * 0.85
+                                font.bold: true
+                            }
+                        }
+
+                        QGCLabel {
+                            text: eventBlock.modelData.timestamp
+                            color: VEGATheme.muted
+                            font.pointSize: ScreenTools.smallFontPointSize
+                        }
+
+                        QGCLabel {
+                            text: eventBlock.modelData.category
+                            color: VEGATheme.accent
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            font.bold: true
+                        }
+
+                        QGCLabel {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: eventBlock.modelData.description
+                            color: VEGATheme.textSecondary
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            wrapMode: Text.WordWrap
+                        }
                     }
                 }
             }
@@ -430,12 +494,13 @@ VEGAPageShell {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: ScreenTools.defaultFontPixelWidth
+            spacing: VEGATheme.controlGap
 
             QGCTextField {
                 id: logPathField
                 objectName: "vegaIntel_logPathField"
                 Layout.fillWidth: true
+                Layout.minimumWidth: ScreenTools.defaultFontPixelWidth * 12
                 placeholderText: qsTr("Path to a QGC .tlog file")
             }
 
@@ -499,6 +564,7 @@ VEGAPageShell {
                               .arg(root.logAnalyzer.gnssCount)
                               .arg(root.logAnalyzer.statusTextCount)
                         : qsTr("Identity is confirmed only from AUTOPILOT_VERSION flight_custom_version")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -517,6 +583,7 @@ VEGAPageShell {
                                       : qsTr("unavailable"))
                        : qsTr("Unavailable")
             detail: qsTr("Statistics are calculated from recorded samples only; missing measurements stay unavailable")
+            showDivider: true
         }
 
         VEGAKeyValueRow {
@@ -531,6 +598,7 @@ VEGAPageShell {
             detail: root._logAnalyzed && root.logAnalyzer.gnssFixTransitions > 0
                         ? qsTr("%1 GNSS fix transition(s) recorded").arg(root.logAnalyzer.gnssFixTransitions)
                         : qsTr("Gap threshold is applied to recorded message timestamps")
+            showDivider: false
         }
 
         QGCLabel {
