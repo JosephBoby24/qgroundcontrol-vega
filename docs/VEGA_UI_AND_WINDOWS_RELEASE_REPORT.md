@@ -6,7 +6,7 @@ The VEGA ARIES Vehicle Setup experience has been refined to use stock QGroundCon
 
 The previous custom status badges, coloured severity pills and decorative warning treatments were removed. Status is now ordinary neutral text, QGC blue is the only accent colour, and cards, headers and parameter rows follow the established QGC setup styling.
 
-The Debug build and the full `VEGAVehicleConfigUITest` suite pass (`9/9`, `0` failures). The QML lint target reports zero syntax or type errors. The Release build also completes, and the installed Release application passes its scrubbed boot test and opens with the correct VEGA ARIES window title. Visual verification screenshots were captured for Summary, Frame, Sensors, Parameters, Analyze Tools and the MAVLink Inspector.
+The Debug build and the full `VEGAVehicleConfigUITest` suite pass (`9/9`, `0` failures), including native navigation hover and keyboard activation. The QML lint target reports zero syntax or type errors. The Release build also completes, and the installed Release application passes its scrubbed boot test and opens with the correct VEGA ARIES window title. Visual verification screenshots were captured for Summary, Frame, Sensors, Parameters, Analyze Tools and the MAVLink Inspector.
 
 No installer has been published for this revision. The existing `v5.2.0-vega.1` installer predates the native restyle, and firmware flashing plus physical-board verification are still required before packaging and publication.
 
@@ -106,7 +106,7 @@ No new installer was built or uploaded as part of this UI revision. See Section 
 | Target or test | Result | Details |
 | --- | --- | --- |
 | Debug build (`build/Windows-debug`) | Passed | Exit `0`; produced `Debug/QGroundControl.exe`; no compile or QML resource errors. |
-| `VEGAVehicleConfigUITest` | Passed | `9/9` test cases, `0` failures, `0` errors, `0` skipped, `120.535s`; all 13 VEGA sections, generic vehicle fallback, parameter browser/filtering, Frame RAM write, Phase 3/4/5 controls and Flight Intelligence. |
+| `VEGAVehicleConfigUITest` | Passed | `9/9` test cases, `0` failures, `0` errors, `0` skipped, `103.890s`; all 13 VEGA sections, generic vehicle fallback, parameter browser/filtering, Frame RAM write, Phase 3/4/5 controls and Flight Intelligence. The all-sections test also verifies navigation hover enter/leave, keyboard focus and Space activation. |
 | `VEGAPluginTest` | Passed | `18/18` test cases, `0` failures, `0` errors, `0` skipped, `28.205s`; backend wire encoding, 52-parameter metadata, read/write lifecycle and VEGA telemetry models. |
 | Test runner note | Environmental | The default CTest `offscreen`/`software` configuration crashes in Qt `6.12.0` with `0xc0000409` (`Qt6Cored.dll`). The stock `TopLevelViewsTest` crashes identically, so this is a pre-existing Qt/environment issue; UI tests were run with `QT_QPA_PLATFORM=windows`, where they pass. |
 
@@ -122,7 +122,7 @@ No new installer was built or uploaded as part of this UI revision. See Section 
 | MAVLink Inspector | ![MAVLink Inspector](assets/vega-native-ui/mavlink-inspector.png) |
 | Installed Release (Fly View) | ![Installed Release](assets/vega-native-ui/release-installed.jpg) |
 
-The screenshots confirm that the VEGA rail uses the same selection and hover language as Analyze Tools, no coloured status badges remain, `Flight Intelligence` is not clipped, the Summary card hierarchy is readable, and the parameter selection uses native blue while preserving all technical fields. The Setup screenshots were captured from the Debug build with VEGA MockLink; the installed Release application was verified separately for boot, window title and live VEGA link.
+The screenshots confirm that the VEGA rail uses the same selection and hover language as Analyze Tools, no coloured status badges remain, `Flight Intelligence` is not clipped, the Summary card hierarchy is readable, and the parameter selection uses native blue while preserving all technical fields. The all-sections test additionally verifies hover enter/leave, keyboard focus and Space activation on the shared `SubMenuButton` rail. The Setup screenshots were captured from the Debug build with VEGA MockLink; the installed Release application was verified separately for boot, window title and live VEGA link.
 
 ### Release build and installed app
 
