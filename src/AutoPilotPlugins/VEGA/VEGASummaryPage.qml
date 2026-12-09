@@ -105,15 +105,12 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Vehicle Setup Summary")
         description: qsTr("Firmware identity, live telemetry, and confirmed subsystem capabilities.")
-        capabilityState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        tagLabel: qsTr("Volatile RAM")
         title: qsTr("RAM-only configuration")
         message: qsTr("Parameter changes take effect immediately but reset when the vehicle reboots. Arming, mode switching, motor output and flash persistence are not available in the current firmware.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -129,11 +126,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Vehicle")
             subtitle: qsTr("Confirmed firmware identity and volatile parameter state")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.firmwareIdentityState : VEGACapabilityModel.Unknown
-            badgeLabel: root._hasCaps && root.capabilities.firmwareIdentityString !== ""
-                            ? root.capabilities.firmwareIdentityString
-                            : qsTr("Unknown")
 
             VEGAKeyValueRow {
                 label: qsTr("Platform")
@@ -171,8 +163,6 @@ VEGAPageShell {
                 value: root._hasCaps && root.capabilities.connectionDetail !== ""
                            ? root.capabilities.connectionDetail
                            : qsTr("Unavailable")
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
                 labelColumnWidth: root._summaryLabelWidth
                 showDivider: true
             }
@@ -203,8 +193,6 @@ VEGAPageShell {
                                  .arg(root._controller.expectedCount)
                                  .arg(root._controller.readStateLabel)
                            : qsTr("Unavailable")
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.parametersState : VEGACapabilityModel.Unknown
                 labelColumnWidth: root._summaryLabelWidth
                 showDivider: false
             }
@@ -217,17 +205,10 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Live Telemetry")
             subtitle: qsTr("Measured MAVLink feeds (unavailable fields are never fabricated)")
-            showBadge: true
-            badgeState: (root._hasTelemetry && root.telemetry.linkActive)
-                            ? VEGACapabilityModel.Available
-                            : VEGACapabilityModel.NotDetected
-            badgeLabel: (root._hasTelemetry && root.telemetry.linkActive) ? qsTr("Live") : qsTr("No link")
 
             VEGAKeyValueRow {
                 label: qsTr("System health")
                 value: root._hasCaps ? root.capabilities.sysHealthDetail : qsTr("Awaiting HEARTBEAT")
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
                 labelColumnWidth: root._summaryLabelWidth
                 showDivider: true
             }
@@ -324,13 +305,11 @@ VEGAPageShell {
             }
 
             VEGAKeyValueRow {
-                objectName: "vegaSummary_systemStatusBadge"
+                objectName: "vegaSummary_modeRow"
                 label: qsTr("Reported mode / arm state")
                 value: root._hasCaps && root.capabilities.currentFlightModeLabel !== ""
                            ? qsTr("%1 · Disarmed").arg(root.capabilities.currentFlightModeLabel)
                            : qsTr("PreFlight · Disarmed")
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unsupported
                 labelColumnWidth: root._summaryLabelWidth
                 showDivider: false
             }
@@ -342,8 +321,6 @@ VEGAPageShell {
             Layout.columnSpan: root._twoColSummary ? 2 : 1
             title: qsTr("Hardware and Subsystems")
             subtitle: qsTr("Verified hardware sensors and protocol subsystem availability")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
 
             GridLayout {
                 Layout.fillWidth: true
@@ -363,7 +340,7 @@ VEGAPageShell {
                         color: VEGATheme.bgInset
                         border.width: 1
                         border.color: VEGATheme.borderDivider
-                        radius: 2
+                        radius: ScreenTools.defaultBorderRadius
 
                         ColumnLayout {
                             id: subCol
@@ -396,7 +373,7 @@ VEGAPageShell {
                                     horizontalAlignment: Text.AlignRight
                                 }
 
-                                VEGAStatusBadge {
+                                VEGAStatusText {
                                     Layout.alignment: Qt.AlignVCenter
                                     capabilityState: subCell.modelData.state
                                 }
@@ -420,8 +397,6 @@ VEGAPageShell {
             Layout.columnSpan: root._twoColSummary ? 2 : 1
             title: qsTr("Unsupported Firmware Actions")
             subtitle: qsTr("Disabled until firmware implements safe actuator, mode, and flash paths")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
 
             Flow {
                 Layout.fillWidth: true

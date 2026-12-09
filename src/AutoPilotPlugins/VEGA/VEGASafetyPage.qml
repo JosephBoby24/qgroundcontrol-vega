@@ -29,15 +29,12 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Safety")
         description: qsTr("Failsafe, geofence, return-to-launch and arming policy, plus live system health.")
-        capabilityState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        tagLabel: qsTr("Safety Gate")
         title: qsTr("Arming, failsafes and RTL are not implemented")
         message: qsTr("MAV_CMD_COMPONENT_ARM_DISARM is denied and NAV_RETURN_TO_LAUNCH is rejected. No actuator path, pre-arm state machine, failsafe action, geofence or safety parameters exist in the current firmware.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -52,9 +49,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("General Failsafe")
             subtitle: qsTr("No firmware failsafe triggers implemented")
-            showBadge: true
-            badgeObjectName: "vegaSafety_failsafeBadge"
-            badgeState: VEGACapabilityModel.Unsupported
 
             RowLayout {
                 Layout.fillWidth: true
@@ -135,8 +129,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Geofence")
             subtitle: qsTr("No navigation boundary path in firmware")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
 
             QGCCheckBox {
                 Layout.fillWidth: true
@@ -203,9 +195,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Return to Launch")
             subtitle: qsTr("NAV_RETURN_TO_LAUNCH rejected by firmware")
-            showBadge: true
-            badgeObjectName: "vegaSafety_rtlBadge"
-            badgeState: VEGACapabilityModel.Unsupported
 
             RowLayout {
                 Layout.fillWidth: true
@@ -254,9 +243,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Arming Checks")
             subtitle: qsTr("Arming state machine unsupported in current firmware")
-            showBadge: true
-            badgeObjectName: "vegaSafety_armingBadge"
-            badgeState: root._hasCaps ? root.capabilities.armingState : VEGACapabilityModel.Unsupported
 
             QGCCheckBox {
                 Layout.fillWidth: true
@@ -308,10 +294,10 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Live System Health")
         subtitle: qsTr("HEARTBEAT system_status, SYS_HLTH, CPU/RAM metrics, and task timings")
-        showBadge: true
-        badgeObjectName: "vegaSafety_sysHealthBadge"
-        badgeState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
-        badgeLabel: (root._hasTelemetry && root.telemetry.sysHealthValid)
+        showStatus: true
+        statusObjectName: "vegaSafety_sysHealthBadge"
+        statusState: root._hasCaps ? root.capabilities.sysHealthState : VEGACapabilityModel.Unknown
+        statusLabel: (root._hasTelemetry && root.telemetry.sysHealthValid)
                         ? root.telemetry.sysHealthLabel
                         : ""
 
@@ -516,11 +502,8 @@ VEGAPageShell {
                         QGCLabel {
                             text: logEntry.modelData.severityLabel
                             color: {
-                                if (logEntry.modelData.isCritical) {
-                                    return VEGATheme.error
-                                }
-                                if (logEntry.modelData.isWarning) {
-                                    return VEGATheme.warning
+                                if (logEntry.modelData.isCritical || logEntry.modelData.isWarning) {
+                                    return VEGATheme.accent
                                 }
                                 return VEGATheme.textSecondary
                             }
@@ -553,8 +536,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Safety Actions")
         subtitle: qsTr("Arming, failsafe, geofence, and RTL commands remain disabled cleanly")
-        showBadge: true
-        badgeState: VEGACapabilityModel.Unsupported
 
         Flow {
             Layout.fillWidth: true

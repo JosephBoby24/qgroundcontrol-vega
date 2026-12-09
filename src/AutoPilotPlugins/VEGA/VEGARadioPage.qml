@@ -31,15 +31,12 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Radio")
         description: qsTr("RC input, channel monitor and UART2 allocation.")
-        capabilityState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        tagLabel: qsTr("Unsupported")
         title: qsTr("RC receiver input is not implemented")
         message: qsTr("The firmware does not parse SBUS, CRSF or PPM and does not consume RC_CHANNELS_OVERRIDE or MANUAL_CONTROL. UART2 is configured as a secondary MAVLink telemetry endpoint.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -54,8 +51,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Attitude Control")
             subtitle: qsTr("Read-only reference (no RC input path exists in firmware)")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
 
             Repeater {
                 model: [ qsTr("Roll"), qsTr("Pitch"), qsTr("Yaw"), qsTr("Throttle") ]
@@ -116,16 +111,12 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Channel Monitor")
             subtitle: qsTr("RC_CHANNELS / RC_CHANNELS_RAW readback")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
 
             VEGAKeyValueRow {
                 label: qsTr("RC receiver")
                 value: root._hasTelemetry && root.telemetry.rcTelemetryValid
                            ? qsTr("%1 channels").arg(root.telemetry.rcRawCount)
                            : qsTr("Unavailable")
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.rcState : VEGACapabilityModel.Unknown
                 labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
                 showDivider: true
             }
@@ -284,8 +275,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("RC Calibration")
         subtitle: qsTr("Calibration and channel mapping remain disabled cleanly")
-        showBadge: true
-        badgeState: VEGACapabilityModel.Unsupported
 
         Flow {
             Layout.fillWidth: true

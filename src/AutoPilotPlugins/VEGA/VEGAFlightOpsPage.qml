@@ -20,24 +20,13 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Flight Operations & Telemetry Dashboard")
         description: qsTr("Live flight telemetry, read-only mode & arming state, MAVLink command reliability, mission protocol compatibility, and telemetry logging status.")
-        capabilityState: {
-            if (!root._hasTelemetry || !root.telemetry.linkActive) {
-                return VEGACapabilityModel.Unknown
-            }
-            if (root.telemetry.telemetryStale) {
-                return VEGACapabilityModel.NotYetVerified
-            }
-            return VEGACapabilityModel.Connected
-        }
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaFlightOps_safetyBanner"
         Layout.fillWidth: true
-        tagLabel: qsTr("Monitor-Only")
         title: qsTr("Monitor-Only Operations — No Actuator or Auto-Flight Path")
         message: qsTr("VEGA ARIES ARIES020 has no actuator mixer or onboard mission sequencer. Arming returns DENIED, flight commands return UNSUPPORTED, and mission upload is disabled. Only verified query commands and empty MISSION_REQUEST_LIST sync are supported.")
-        accentColor: VEGATheme.warning
     }
 
     // 1. Live Flight Telemetry Dashboard
@@ -46,19 +35,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Live Telemetry Dashboard")
         subtitle: qsTr("Direct HEARTBEAT, SYS_STATUS, ATTITUDE, HIGHRES_IMU, GPS_RAW_INT, and GLOBAL_POSITION_INT feeds")
-        showBadge: true
-        badgeState: {
-            if (!root._hasTelemetry || !root.telemetry.linkActive) {
-                return VEGACapabilityModel.Unknown
-            }
-            return root.telemetry.telemetryStale ? VEGACapabilityModel.NotYetVerified : VEGACapabilityModel.Available
-        }
-        badgeLabel: {
-            if (!root._hasTelemetry || !root.telemetry.linkActive) {
-                return qsTr("Link Inactive")
-            }
-            return root.telemetry.telemetryStale ? qsTr("Stale Telemetry") : qsTr("Live")
-        }
 
         VEGAKeyValueRow {
             objectName: "vegaFlightOps_modeArmedRow"
@@ -71,7 +47,7 @@ VEGAPageShell {
                 const armText = root.telemetry.armed ? qsTr("Armed") : qsTr("Disarmed")
                 return qsTr("%1 · %2").arg(mode).arg(armText)
             }
-            valueColor: (root._hasTelemetry && root.telemetry.armed) ? VEGATheme.warning : VEGATheme.accent
+            valueColor: (root._hasTelemetry && root.telemetry.armed) ? VEGATheme.accent : VEGATheme.textPrimary
             detail: qsTr("Read-only HEARTBEAT state; MAV_CMD_DO_SET_MODE returns UNSUPPORTED and ARM_DISARM returns DENIED")
             showDivider: true
         }
@@ -183,19 +159,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Telemetry Integrity & Availability")
         subtitle: qsTr("Freshness, per-message validity, GNSS fix quality, and explicitly unavailable measurements")
-        showBadge: true
-        badgeState: {
-            if (!root._hasTelemetry || !root._linkLive) {
-                return VEGACapabilityModel.Unknown
-            }
-            return VEGACapabilityModel.Available
-        }
-        badgeLabel: {
-            if (!root._hasTelemetry || !root._linkLive) {
-                return qsTr("No Fresh Stream")
-            }
-            return qsTr("%1 ms").arg(root.telemetry.telemetryAgeMs)
-        }
 
         VEGAKeyValueRow {
             objectName: "vegaFlightOps_linkFreshnessRow"
@@ -212,7 +175,7 @@ VEGAPageShell {
                 return root.telemetry.telemetryStale ? qsTr("Stale · %1").arg(ageText)
                                                      : qsTr("Fresh · %1").arg(ageText)
             }
-            valueColor: (root._hasTelemetry && root._linkLive) ? VEGATheme.success : VEGATheme.warning
+            valueColor: (root._hasTelemetry && root._linkLive) ? VEGATheme.accent : VEGATheme.textSecondary
             detail: qsTr("Freshness watchdog runs on the shared telemetry model; a live link with a suspended stream is reported as stale, not disconnected")
             showDivider: true
         }
@@ -390,9 +353,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Mission Protocol Compatibility & Telemetry Logging")
         subtitle: qsTr("Download-only MISSION_REQUEST_LIST support and QGC .tlog recording configuration")
-        showBadge: true
-        badgeState: VEGACapabilityModel.Unsupported
-        badgeLabel: qsTr("Upload Unsupported")
 
         VEGAKeyValueRow {
             objectName: "vegaFlightOps_missionStatusRow"
@@ -475,14 +435,14 @@ VEGAPageShell {
                     color: VEGATheme.bgInset
                     border.width: 1
                     border.color: VEGATheme.borderDivider
-                    radius: 2
+                    radius: ScreenTools.defaultBorderRadius
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         width: 2
-                        color: cmdCard.modelData.isError ? VEGATheme.warning : VEGATheme.success
+                        color: cmdCard.modelData.isError ? VEGATheme.accent : VEGATheme.borderSubtle
                     }
 
                     ColumnLayout {
@@ -502,7 +462,7 @@ VEGAPageShell {
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
                                 text: qsTr("[%1] %2").arg(cmdCard.modelData.resultLabel).arg(cmdCard.modelData.commandName)
-                                color: cmdCard.modelData.isError ? VEGATheme.warning : VEGATheme.success
+                                color: cmdCard.modelData.isError ? VEGATheme.accent : VEGATheme.textPrimary
                                 font.pointSize: ScreenTools.smallFontPointSize
                                 font.bold: true
                                 elide: Text.ElideRight

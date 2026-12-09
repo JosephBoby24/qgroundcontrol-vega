@@ -57,7 +57,7 @@ qt_add_qml_module(
         VEGARadioPage.qml
         VEGASafetyPage.qml
         VEGASensorsPage.qml
-        VEGAStatusBadge.qml
+        VEGAStatusText.qml
         VEGASummaryPage.qml
         VEGATheme.qml
         VEGATuningPage.qml

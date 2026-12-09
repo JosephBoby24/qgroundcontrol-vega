@@ -1,7 +1,9 @@
 #include "VEGAVehicleConfigUITest.h"
 
+#include <QtCore/QDir>
 #include <QtCore/QPointer>
 #include <QtCore/QRegularExpression>
+#include <QtGui/QImage>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtTest/QTest>
@@ -30,7 +32,7 @@ void typeTextIntoWindow(QQuickWindow* window, const QString& text)
 
 }  // namespace
 
-void VEGAVehicleConfigUITest::_testVegaConfigAllElevenSections()
+void VEGAVehicleConfigUITest::_testVegaConfigAllSections()
 {
     runWithMockLink(
         [] { return MockLink::startVegaAriesMockLink(); },
@@ -54,10 +56,11 @@ void VEGAVehicleConfigUITest::_testVegaConfigAllElevenSections()
             QVERIFY2(pageLoader, "vegaConfig_pageLoader not found");
 
             static const QStringList kAllSectionIds = {
-                QStringLiteral("summary"),     QStringLiteral("frame"),    QStringLiteral("radio"),
-                QStringLiteral("flightModes"), QStringLiteral("sensors"),  QStringLiteral("power"),
-                QStringLiteral("motors"),      QStringLiteral("safety"),   QStringLiteral("tuning"),
-                QStringLiteral("parameters"),  QStringLiteral("firmware"),
+                QStringLiteral("summary"),     QStringLiteral("flightOps"), QStringLiteral("intelligence"),
+                QStringLiteral("frame"),       QStringLiteral("radio"),     QStringLiteral("flightModes"),
+                QStringLiteral("sensors"),     QStringLiteral("power"),     QStringLiteral("motors"),
+                QStringLiteral("safety"),      QStringLiteral("tuning"),    QStringLiteral("parameters"),
+                QStringLiteral("firmware"),
             };
 
             for (const QString& sectionId : kAllSectionIds) {

@@ -20,15 +20,12 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Flight Modes")
         description: qsTr("Reported mode state and mode-switching capability.")
-        capabilityState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        tagLabel: qsTr("Unsupported")
         title: qsTr("Selectable flight modes are not supported")
         message: qsTr("The firmware reports base_mode=0 (PreFlight) while disarmed and rejects MAV_CMD_DO_SET_MODE. The controls below are shown for reference only and cannot be changed.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -43,8 +40,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Mode Configuration")
             subtitle: qsTr("Reference slots (read-only)")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
 
             RowLayout {
                 Layout.fillWidth: true
@@ -118,8 +113,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Switch Options")
             subtitle: qsTr("Hardware switches absent in firmware")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
 
             QGCCheckBox {
                 Layout.fillWidth: true
@@ -159,8 +152,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Reported Mode")
         subtitle: qsTr("HEARTBEAT base_mode and custom_mode status")
-        showBadge: true
-        badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
 
         VEGAKeyValueRow {
             objectName: "vegaFlightModes_modeValue"
@@ -183,8 +174,8 @@ VEGAPageShell {
         VEGAKeyValueRow {
             label: qsTr("Mode switching")
             detail: root._hasCaps ? root.capabilities.flightModesDetail : ""
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
+            showStatus: true
+            statusState: root._hasCaps ? root.capabilities.flightModesState : VEGACapabilityModel.Unknown
             showDivider: false
         }
 

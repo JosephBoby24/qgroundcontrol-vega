@@ -4,23 +4,24 @@ import QtQuick.Layouts
 
 import QGroundControl.Controls
 
-/// Aligned two-column technical field row with wrapping, optional status tag, and hover tooltip.
+/// Aligned two-column technical field row with wrapping, optional neutral status
+/// text, and a hover tooltip.
 ColumnLayout {
     id: root
 
     property string label: ""
     property string value: ""
     property string detail: ""
-    property bool showBadge: false
-    property int badgeState: 0
-    property string badgeLabel: ""
+    property bool showStatus: false
+    property int statusState: 0
+    property string statusLabel: ""
     property color valueColor: VEGATheme.textPrimary
     property real labelColumnWidth: VEGATheme.keyColumnWidth
     property int valueAlignment: Text.AlignLeft
     property bool showDivider: false
     property bool elideValue: false
     property string valueObjectName: ""
-    property string badgeObjectName: ""
+    property string statusObjectName: ""
 
     readonly property real _labelWidth: Math.max(ScreenTools.defaultFontPixelWidth * 12, root.labelColumnWidth)
 
@@ -64,7 +65,7 @@ ColumnLayout {
             Layout.minimumWidth: 0
             Layout.alignment: Qt.AlignTop
             spacing: VEGATheme.controlGap
-            visible: root.value !== "" || root.showBadge
+            visible: root.value !== "" || root.showStatus
 
             QGCLabel {
                 id: valueLabel
@@ -95,15 +96,15 @@ ColumnLayout {
 
             Item {
                 Layout.fillWidth: true
-                visible: root.value === "" && root.showBadge
+                visible: root.value === "" && root.showStatus
             }
 
-            VEGAStatusBadge {
-                objectName: root.badgeObjectName
+            VEGAStatusText {
+                objectName: root.statusObjectName
                 Layout.alignment: Qt.AlignVCenter
-                capabilityState: root.badgeState
-                labelOverride: root.badgeLabel
-                visible: root.showBadge
+                capabilityState: root.statusState
+                labelOverride: root.statusLabel
+                visible: root.showStatus
             }
         }
     }

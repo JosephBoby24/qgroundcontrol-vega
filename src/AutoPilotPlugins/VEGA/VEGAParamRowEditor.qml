@@ -14,7 +14,7 @@ Rectangle {
     property var parameterController: null
     property var activeVehicle: null
     property string paramName: ""
-    property bool showRamBadge: true
+    property bool showRamLabel: true
     property bool showDescription: true
 
     readonly property var _controller: root.parameterController
@@ -34,14 +34,14 @@ Rectangle {
     function _writeStateColor(state) {
         switch (state) {
         case VEGAParameterController.WriteState.WriteConfirmed:
-            return VEGATheme.success
+            return VEGATheme.accent
         case VEGAParameterController.WriteState.ModifiedLocally:
         case VEGAParameterController.WriteState.WritePending:
-            return VEGATheme.warning
+            return VEGATheme.textPrimary
         case VEGAParameterController.WriteState.WriteRejected:
         case VEGAParameterController.WriteState.WriteTimedOut:
         case VEGAParameterController.WriteState.ConnectionLost:
-            return VEGATheme.error
+            return VEGATheme.accent
         case VEGAParameterController.WriteState.Loaded:
         default:
             return VEGATheme.textSecondary
@@ -91,11 +91,10 @@ Rectangle {
                     }
 
                     QGCLabel {
-                        visible: root.showRamBadge && (!root._entry || root._entry.volatileStorage)
-                        text: qsTr("RAM-ONLY")
-                        color: VEGATheme.warning
+                        visible: root.showRamLabel && (!root._entry || root._entry.volatileStorage)
+                        text: qsTr("RAM-only")
+                        color: VEGATheme.textSecondary
                         font.pointSize: ScreenTools.smallFontPointSize * 0.92
-                        font.bold: true
                     }
 
                     QGCLabel {
@@ -289,12 +288,12 @@ Rectangle {
                         root._entry.writeState === VEGAParameterController.WriteState.WriteRejected ||
                         root._entry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
                         root._entry.writeState === VEGAParameterController.WriteState.ConnectionLost) {
-                    return VEGATheme.error
+                    return VEGATheme.accent
                 }
                 if (root._entry.writeState === VEGAParameterController.WriteState.WriteConfirmed) {
-                    return VEGATheme.success
+                    return VEGATheme.accent
                 }
-                return VEGATheme.warning
+                return VEGATheme.textPrimary
             }
             font.pointSize: ScreenTools.smallFontPointSize
             wrapMode: Text.WordWrap

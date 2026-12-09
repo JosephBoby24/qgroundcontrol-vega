@@ -13,7 +13,7 @@ public:
     VEGAVehicleConfigUITest() = default;
 
 private slots:
-    void _testVegaConfigAllElevenSections();
+    void _testVegaConfigAllSections();
     void _testGenericVehicleUsesStockConfigView();
     void _testVegaParameterBrowserAndFiltering();
     void _testVegaFrameConfigurationUI();

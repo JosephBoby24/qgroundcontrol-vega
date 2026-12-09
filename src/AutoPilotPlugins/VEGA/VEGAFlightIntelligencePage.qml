@@ -21,23 +21,10 @@ VEGAPageShell {
     readonly property bool _logAnalyzed: logAnalyzer !== null && logAnalyzer.analysisComplete
 
     function _severityColor(severity) {
-        if (severity === 2) {
-            return VEGATheme.error
+        if (severity >= 1) {
+            return VEGATheme.accent
         }
-        if (severity === 1) {
-            return VEGATheme.warning
-        }
-        return VEGATheme.success
-    }
-
-    function _severityBgColor(severity) {
-        if (severity === 2) {
-            return VEGATheme.errorSubtle
-        }
-        if (severity === 1) {
-            return VEGATheme.warningSubtle
-        }
-        return VEGATheme.successSubtle
+        return VEGATheme.textSecondary
     }
 
     function _severityLabel(severity) {
@@ -54,16 +41,13 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Flight Intelligence & Diagnostics")
         description: qsTr("Session analytics, vehicle health diagnostics, sensor / GNSS health, an event timeline, and offline telemetry log summaries.")
-        capabilityState: root.capabilities ? root.capabilities.connectionState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaIntel_dataNotice"
         Layout.fillWidth: true
-        tagLabel: qsTr("Telemetry Truth")
         title: qsTr("Measured Data Only — Nothing Is Synthesized")
         message: qsTr("Measured values come from MAVLink messages the firmware emits. Calculated values (duration, availability, speed statistics, altitude range) are labelled as calculated and only use valid, fresh samples. Unsupported VEGA measurements — airspeed, battery current, state of charge, magnetometer and calibration results — are shown as unavailable, and missing telemetry is never reported as a hardware fault.")
-        accentColor: VEGATheme.accent
     }
 
     // 1. Session Analytics (Stage 5.1)
@@ -72,15 +56,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Session Analytics")
         subtitle: qsTr("Calculated from valid samples of the live telemetry model once per second")
-        showBadge: true
-        badgeState: (root.analytics && root.analytics.sessionActive)
-                         ? (root.telemetry && root.telemetry.telemetryStale
-                                ? VEGACapabilityModel.NotYetVerified
-                                : VEGACapabilityModel.Connected)
-                         : VEGACapabilityModel.Unknown
-        badgeLabel: (root.analytics && root.analytics.sessionActive)
-                        ? qsTr("Sampling")
-                        : qsTr("Idle")
 
         VEGAKeyValueRow {
             objectName: "vegaIntel_durationRow"
@@ -165,20 +140,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Vehicle Health Diagnostics")
         subtitle: qsTr("Categorized diagnostics with explicit evidence classification")
-        showBadge: true
-        badgeState: {
-            if (!root.diagnostics) {
-                return VEGACapabilityModel.Unknown
-            }
-            if (root.diagnostics.overallSeverity === 2) {
-                return VEGACapabilityModel.NotDetected
-            }
-            if (root.diagnostics.overallSeverity === 1) {
-                return VEGACapabilityModel.NotYetVerified
-            }
-            return VEGACapabilityModel.Available
-        }
-        badgeLabel: root.diagnostics ? root.diagnostics.overallStatusLabel : qsTr("Unavailable")
 
         QGCLabel {
             objectName: "vegaIntel_diagCount"
@@ -205,7 +166,7 @@ VEGAPageShell {
                     Layout.fillWidth: true
                     implicitHeight: diagCol.implicitHeight + VEGATheme.cardHeaderPaddingV
                     color: VEGATheme.bgInset
-                    radius: 2
+                    radius: ScreenTools.defaultBorderRadius
                     border.width: 1
                     border.color: VEGATheme.borderDivider
 
@@ -283,11 +244,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Sensor & GNSS Health")
         subtitle: qsTr("Availability and validity only — no calibration, compass or accuracy values are inferred")
-        showBadge: true
-        badgeState: (root.telemetry && root.telemetry.gnssFixValid)
-                         ? VEGACapabilityModel.Available
-                         : (root._linkLive ? VEGACapabilityModel.NotYetVerified : VEGACapabilityModel.Unknown)
-        badgeLabel: (root.telemetry && root.telemetry.gnssFixValid) ? qsTr("Fix") : qsTr("No Fix")
 
         VEGAKeyValueRow {
             objectName: "vegaIntel_gnssRow"
@@ -434,10 +390,7 @@ VEGAPageShell {
                         Rectangle {
                             implicitWidth: ScreenTools.defaultFontPixelWidth * 8.2
                             implicitHeight: eventSevLabel.implicitHeight + ScreenTools.defaultFontPixelHeight * 0.22
-                            color: root._severityBgColor(eventBlock.modelData.severity)
-                            border.width: 1
-                            border.color: root._severityColor(eventBlock.modelData.severity)
-                            radius: 2
+                            color: "transparent"
 
                             QGCLabel {
                                 id: eventSevLabel
@@ -482,15 +435,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Telemetry Log Analysis (.tlog)")
         subtitle: qsTr("Offline summary of an existing QGC MAVLink telemetry log — no second recording system")
-        showBadge: true
-        badgeState: root._logAnalyzed
-                         ? VEGACapabilityModel.Available
-                         : (root.logAnalyzer && root.logAnalyzer.errorString !== ""
-                                ? VEGACapabilityModel.NotDetected
-                                : VEGACapabilityModel.Unknown)
-        badgeLabel: root._logAnalyzed
-                        ? qsTr("Analyzed")
-                        : (root.logAnalyzer && root.logAnalyzer.errorString !== "" ? qsTr("Not Analyzed") : qsTr("Idle"))
 
         RowLayout {
             Layout.fillWidth: true
@@ -542,7 +486,7 @@ VEGAPageShell {
             Layout.fillWidth: true
             visible: root.logAnalyzer && root.logAnalyzer.errorString !== ""
             text: root.logAnalyzer ? root.logAnalyzer.errorString : ""
-            color: VEGATheme.error
+            color: VEGATheme.accent
             font.pointSize: ScreenTools.smallFontPointSize
             wrapMode: Text.WordWrap
         }
@@ -615,7 +559,7 @@ VEGAPageShell {
             Layout.fillWidth: true
             visible: root.logAnalyzer && root.logAnalyzer.limitationText !== ""
             text: root.logAnalyzer ? qsTr("Limitation: %1").arg(root.logAnalyzer.limitationText) : ""
-            color: VEGATheme.warning
+            color: VEGATheme.textSecondary
             font.pointSize: ScreenTools.smallFontPointSize
             wrapMode: Text.WordWrap
         }
