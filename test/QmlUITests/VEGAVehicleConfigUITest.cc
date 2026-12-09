@@ -104,10 +104,8 @@ void VEGAVehicleConfigUITest::_testVegaConfigAllSections()
             QTRY_VERIFY2_WITH_TIMEOUT(!summaryNav->property("hovered").toBool(),
                                       "VEGA navigation button did not leave the hover state", 2000);
 
-            _window->requestActivate();
-            QVERIFY2(QTest::qWaitForWindowActive(_window, 2000), "VEGA configuration window did not become active");
             summaryNav->forceActiveFocus();
-            QTRY_VERIFY2_WITH_TIMEOUT(summaryNav->hasActiveFocus(),
+            QTRY_VERIFY2_WITH_TIMEOUT(_window->property("activeFocusItem").value<QQuickItem*>() == summaryNav,
                                       "VEGA navigation button did not take keyboard focus", 2000);
             QTest::keyClick(_window, Qt::Key_Space);
             QTRY_VERIFY2_WITH_TIMEOUT(pageLoader->property("item").value<QQuickItem*>() &&

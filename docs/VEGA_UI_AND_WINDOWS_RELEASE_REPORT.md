@@ -106,7 +106,7 @@ No new installer was built or uploaded as part of this UI revision. See Section 
 | Target or test | Result | Details |
 | --- | --- | --- |
 | Debug build (`build/Windows-debug`) | Passed | Exit `0`; produced `Debug/QGroundControl.exe`; no compile or QML resource errors. |
-| `VEGAVehicleConfigUITest` | Passed | `9/9` test cases, `0` failures, `0` errors, `0` skipped, `103.890s`; all 13 VEGA sections, generic vehicle fallback, parameter browser/filtering, Frame RAM write, Phase 3/4/5 controls and Flight Intelligence. The all-sections test also verifies navigation hover enter/leave, keyboard focus and Space activation. |
+| `VEGAVehicleConfigUITest` | Passed | `9/9` test cases, `0` failures, `0` errors, `0` skipped, `99.193s`; all 13 VEGA sections, generic vehicle fallback, parameter browser/filtering, Frame RAM write, Phase 3/4/5 controls and Flight Intelligence. The all-sections test also verifies navigation hover enter/leave, keyboard focus and Space activation. |
 | `VEGAPluginTest` | Passed | `18/18` test cases, `0` failures, `0` errors, `0` skipped, `28.205s`; backend wire encoding, 52-parameter metadata, read/write lifecycle and VEGA telemetry models. |
 | Test runner note | Environmental | The default CTest `offscreen`/`software` configuration crashes in Qt `6.12.0` with `0xc0000409` (`Qt6Cored.dll`). The stock `TopLevelViewsTest` crashes identically, so this is a pre-existing Qt/environment issue; UI tests were run with `QT_QPA_PLATFORM=windows`, where they pass. |
 
