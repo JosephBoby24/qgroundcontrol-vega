@@ -56,10 +56,10 @@ ColumnLayout {
             model: root._devices
             textRole: "label"
             currentIndex: root._devices.findIndex(device => device.value === root._device)
-            onActivated: index => {
-                if (index < 0 || index >= root._devices.length)
+            onActivated: {
+                if (currentIndex < 0 || currentIndex >= root._devices.length)
                     return
-                const value = root._devices[index].value
+                const value = root._devices[currentIndex].value
                 if (root._listed(value) || (value === "" && root.anyDeviceLabel !== ""))
                     root.deviceFact.rawValue = value
             }
@@ -76,10 +76,10 @@ ColumnLayout {
             enabled: root.editable
             model: root._rates.map(rate => rate === 0 ? qsTr("Auto") : String(rate)).concat([qsTr("Custom")])
             currentIndex: root.customBaud ? root._rates.length : root._baudIndex
-            onActivated: index => {
-                root._customRequested = index === root._rates.length
-                if (index >= 0 && index < root._rates.length)
-                    root.baudFact.rawValue = root._rates[index]
+            onActivated: {
+                root._customRequested = currentIndex === root._rates.length
+                if (currentIndex >= 0 && currentIndex < root._rates.length)
+                    root.baudFact.rawValue = root._rates[currentIndex]
             }
         }
     }
