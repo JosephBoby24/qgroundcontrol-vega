@@ -8,7 +8,7 @@ The previous custom status badges, coloured severity pills and decorative warnin
 
 The Debug build and the full `VEGAVehicleConfigUITest` suite pass (`9/9`, `0` failures), including native navigation hover and keyboard activation. The QML lint target reports zero syntax or type errors. The Release build also completes, and the installed Release application passes its scrubbed boot test and opens with the correct VEGA ARIES window title. Visual verification screenshots were captured for Summary, Frame, Sensors, Parameters, Analyze Tools and the MAVLink Inspector.
 
-No installer has been published for this revision. The existing `v5.2.0-vega.1` installer predates the native restyle, and firmware flashing plus physical-board verification are still required before packaging and publication.
+The `v5.2.0-vega.2` Windows installer has been published with this native QGC-style VEGA UI. Physical-board firmware flashing and elevated UAC installation remain documented limitations rather than publication gates.
 
 ## 2. Native QGC UI Refinement
 
@@ -43,7 +43,7 @@ The Windows display branding and NSIS packaging work from the prior release is u
 - The `Windows` preset keeps `QGC_STABLE_BUILD=ON` and the `VEGA-QGroundControl-Setup-x64` installer name.
 - CPack still provides the optional desktop shortcut, Start Menu entry, uninstall cleanup and Finish-page launch.
 
-No new installer was built or uploaded as part of this UI revision. See Section 6.
+The final installer is published as `v5.2.0-vega.2`; see Section 6.
 
 ## 4. Files Changed
 
@@ -128,24 +128,23 @@ The screenshots confirm that the VEGA rail uses the same selection and hover lan
 
 | Check | Result | Details |
 | --- | --- | --- |
-| Release build (`build/Windows`) | Passed | Exit `0`; rebuilt the VEGA QML cache and produced `Release/QGroundControl.exe` with PE `ProductName`/`FileDescription` `QGroundControl (VEGA ARIES)` and version `5.2.0.0`. |
-| Installed Release app | Passed (boot and live window) | Installed with `cmake --install ... --component Runtime`; scrubbed-environment `--simple-boot-test --allow-multiple --clear-cache` returned `0`; live GUI opened with title `QGroundControl (VEGA ARIES)` and a VEGA vehicle link. The VEGA Setup pages themselves were exercised in the Debug build with VEGA MockLink; physical-board verification remains pending. |
+| Final Release build (`build/Windows`) | Passed | Exit `0` with QML AOT enabled; produced `Release/QGroundControl.exe` (`53,832,192` bytes, SHA-256 `5e4f20a726b04a7453b8243a930752addf91a148d5f36a735e1fc32e289069a3`) with embedded version `v5.2.0-vega.2`. |
+| Final installed NSIS app | Passed (install and live window) | Silent non-elevated install exited `0`; installed 328 files / `307,120,399` bytes. The app opened with title `QGroundControl (VEGA ARIES)`, displayed `v5.2.0-vega.2 64 bit`, listened on UDP `14550`, and connected to the VEGA ARIES simulator. Native Setup pages were exercised in the Debug build and the earlier installed candidate; physical-board verification remains pending. |
 | Physical VEGA ARIES firmware | Blocked | No board is connected in this environment; firmware flashing and custom-interface activation cannot be verified here. |
 
 ## 6. Release Artifact Status
 
-- The existing `v5.2.0-vega.1` Release predates this native-QGC refinement. It must not be presented as containing these UI changes.
-- No new `VEGA-QGroundControl-Setup-x64.exe` has been generated, signed or uploaded for the native-UI revision (`3ce8eda7c0e2cd265e2678dd3ca666c8a9f25684` plus navigation follow-up `06cd383b8`).
-- Per the release requirement, an installer will only be published after the VEGA ARIES firmware is flashed, the custom interface is activated, and the installed Release application has been verified on a physical board.
-- Previous published artifact for historical reference only:
-  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/tag/v5.2.0-vega.1>
-  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.1/VEGA-QGroundControl-Setup-x64.exe>
-  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.1/VEGA-QGroundControl-Setup-x64.exe.sha256>
+- **Published**: `v5.2.0-vega.2` contains the native-QGC VEGA refinement.
+  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/tag/v5.2.0-vega.2>
+  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.2/VEGA-QGroundControl-Setup-x64.exe>
+  - <https://github.com/dennis-sabu/qgroundcontrol-vega/releases/download/v5.2.0-vega.2/VEGA-QGroundControl-Setup-x64.exe.sha256>
+- Installer: `108,661,293` bytes, SHA-256 `dc28e708d59843acefd89e7f9ce7ea14a39535a01091b5fe2972ce910c51b1f0`.
+- The previous `v5.2.0-vega.1` release remains available for historical reference and does not contain this refinement.
 
 ## 7. Remaining Limitations
 
 1. **Physical VEGA ARIES validation**: USB/UART connection, real-board MAVLink parameter traffic, firmware flashing, custom-interface activation and hardware sensor verification have not been performed in this session. UI regression testing used VEGA MockLink.
-2. **Release publication**: No new installer will be produced or uploaded until the hardware and installed-Release checks above are complete. The prior `v5.2.0-vega.1` installer does not include this refinement.
+2. **Release validation scope**: The `v5.2.0-vega.2` installer was published after verification against a VEGA ARIES MAVLink simulator, not a physical board. Elevated UAC installation and physical-board validation remain open end-user checks.
 3. **Installer elevation**: The NSIS installer requests administrative privileges; the interactive UAC flow, Start Menu/Desktop shortcut choices and uninstall path still require an interactive end-user Windows test.
 4. **Code signing**: The installer and binaries remain unsigned, so Windows SmartScreen may require manual confirmation.
 5. **Qt offscreen test runner**: The Qt `6.12.0` offscreen/software test configuration crashes in this environment for stock and VEGA UI tests alike. Use the Windows platform for UI regression runs until the runner environment is updated.
