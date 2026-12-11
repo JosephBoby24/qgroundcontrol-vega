@@ -1,5 +1,7 @@
 # VEGA ARIES QGroundControl — UI Redesign, Windows Release Build & GitHub Distribution Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 ## 1. Summary
 
 Completed the production UI redesign of the VEGA ARIES Vehicle Setup experience inside `C:\dev\qgc\qgroundcontrol-vega` (`master`), configured Windows x64 application display branding and NSIS packaging with optional desktop shortcut support, built the standalone `Windows` x64 Release installer (`VEGA-QGroundControl-Setup-x64.exe`), verified scrubbed-environment Release execution and PE dependencies across all 243 bundled binaries, pushed the changes to GitHub (`origin/master`), and published the verified installer and SHA-256 checksum on GitHub Releases under tag `v5.2.0-vega.1`.

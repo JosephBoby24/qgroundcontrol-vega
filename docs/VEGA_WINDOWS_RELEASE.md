@@ -18,7 +18,7 @@ Get-FileHash .\VEGA-QGroundControl-Setup-x64.exe -Algorithm SHA256
 ## Build & Toolchain Metadata
 
 | Item | Value |
-|---|---|
+| --- | --- |
 | Release tag | `v5.2.0-vega.1` (`f5fab30f3a0adf155b208587530d2c9f8639f9f7`) |
 | Embedded QGC version | `5.2.0` (`5.2.0.0`, `QGC_STABLE_BUILD=ON`) |
 | CMake preset | `Windows` (`Release`, `QGC_ENABLE_WERROR=ON`, IPO/LTO enabled, `QGC_BUILD_TESTING=OFF`) |
@@ -58,7 +58,7 @@ Get-FileHash .\VEGA-QGroundControl-Setup-x64.exe -Algorithm SHA256
 
 ## Known Limitations
 
-- **RAM-Only VEGA Parameters**: All 52 VEGA ARIES parameters currently live in volatile firmware RAM and reset to firmware defaults on reboot or power cycle.
+- **RAM-Only VEGA Parameters**: All 105 VEGA ARIES parameters currently live in volatile firmware RAM and reset to firmware defaults on reboot or power cycle. PID and mixer parameters are visible but read-only because this firmware build has no active flight-control or motor-output path.
 - **Firmware Capability Boundaries**: Arming, flight mode switching, motor/ESC test outputs, non-volatile flash parameter storage, runtime MAVLink sensor/radio calibration, geofence, RTL, and onboard mission execution are not implemented in the current `ARIES020` firmware and remain intentionally disabled in the UI.
 - **Unsigned Installer**: No Authenticode code-signing certificate is applied in this release.
 - **Hardware & Elevated UAC Scope**:
