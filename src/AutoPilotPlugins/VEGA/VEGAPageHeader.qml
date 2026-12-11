@@ -3,39 +3,23 @@ import QtQuick.Layouts
 
 import QGroundControl.Controls
 
-/// Setup page header: restrained title, supporting copy, and optional non-clipped status tag.
+/// Setup page header: page title, supporting copy and a divider.
 ColumnLayout {
     id: root
 
     property string title: ""
     property string description: ""
-    property int capabilityState: 0
-    property string badgeLabel: ""
-    property bool showBadge: true
 
     Layout.fillWidth: true
     spacing: ScreenTools.defaultFontPixelHeight * 0.25
 
-    RowLayout {
+    QGCLabel {
         Layout.fillWidth: true
-        spacing: VEGATheme.controlGap
-
-        QGCLabel {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            text: root.title
-            color: VEGATheme.textPrimary
-            font.pointSize: ScreenTools.largeFontPointSize * 0.95
-            font.bold: true
-            wrapMode: Text.WordWrap
-        }
-
-        VEGAStatusBadge {
-            Layout.alignment: Qt.AlignVCenter
-            capabilityState: root.capabilityState
-            labelOverride: root.badgeLabel
-            visible: root.showBadge
-        }
+        text: root.title
+        color: VEGATheme.textPrimary
+        font.pointSize: ScreenTools.largeFontPointSize
+        font.bold: true
+        wrapMode: Text.WordWrap
     }
 
     QGCLabel {

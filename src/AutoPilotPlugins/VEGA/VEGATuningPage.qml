@@ -17,23 +17,18 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Tuning")
         description: qsTr("Basic gains, AutoTune and in-flight tuning.")
-        capabilityState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        tagLabel: qsTr("Unsupported")
         title: qsTr("Tuning parameters are not exposed by firmware")
         message: qsTr("No PID, rate or attitude tuning parameters exist in the current firmware. Sliders and AutoTune controls below are read-only placeholders and never write to the vehicle.")
-        accentColor: VEGATheme.warning
     }
 
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("Basic Tuning")
         subtitle: qsTr("Reference controls (disabled until firmware exposes PID/rate gains)")
-        showBadge: true
-        badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
 
         Repeater {
             model: [
@@ -78,8 +73,8 @@ VEGAPageShell {
         VEGAKeyValueRow {
             label: qsTr("Control loop tuning")
             detail: root._hasCaps ? root.capabilities.tuningDetail : ""
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
+            showStatus: true
+            statusState: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
             showDivider: false
         }
     }
@@ -88,8 +83,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("AutoTune")
         subtitle: qsTr("Requires closed-loop controller and verified actuator mixer")
-        showBadge: true
-        badgeState: VEGACapabilityModel.Unsupported
 
         QGCLabel {
             Layout.fillWidth: true
@@ -119,8 +112,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("In-Flight Tuning")
         subtitle: qsTr("Requires RC transmitter input and firmware gain assignment")
-        showBadge: true
-        badgeState: VEGACapabilityModel.Unsupported
 
         RowLayout {
             Layout.fillWidth: true

@@ -30,7 +30,7 @@ void typeTextIntoWindow(QQuickWindow* window, const QString& text)
 
 }  // namespace
 
-void VEGAVehicleConfigUITest::_testVegaConfigAllElevenSections()
+void VEGAVehicleConfigUITest::_testVegaConfigAllSections()
 {
     runWithMockLink(
         [] { return MockLink::startVegaAriesMockLink(); },
@@ -54,10 +54,11 @@ void VEGAVehicleConfigUITest::_testVegaConfigAllElevenSections()
             QVERIFY2(pageLoader, "vegaConfig_pageLoader not found");
 
             static const QStringList kAllSectionIds = {
-                QStringLiteral("summary"),     QStringLiteral("frame"),    QStringLiteral("radio"),
-                QStringLiteral("flightModes"), QStringLiteral("sensors"),  QStringLiteral("power"),
-                QStringLiteral("motors"),      QStringLiteral("safety"),   QStringLiteral("tuning"),
-                QStringLiteral("parameters"),  QStringLiteral("firmware"),
+                QStringLiteral("summary"),  QStringLiteral("flightOps"), QStringLiteral("intelligence"),
+                QStringLiteral("frame"),    QStringLiteral("radio"),     QStringLiteral("flightModes"),
+                QStringLiteral("sensors"),  QStringLiteral("power"),     QStringLiteral("motors"),
+                QStringLiteral("safety"),   QStringLiteral("tuning"),    QStringLiteral("parameters"),
+                QStringLiteral("firmware"),
             };
 
             for (const QString& sectionId : kAllSectionIds) {
@@ -85,6 +86,32 @@ void VEGAVehicleConfigUITest::_testVegaConfigAllElevenSections()
                              "VEGA Parameters ListView initial row did not finish incubating");
                 }
             }
+
+            // The rail uses QGC's native SubMenuButton, so hover and keyboard activation must work without
+            // VEGA-specific event handling.
+            QQuickItem* const summaryNav = findVisibleItem(_rootItem, QStringLiteral("vegaConfig_nav_summary"), 3000);
+            QVERIFY2(summaryNav, "Missing VEGA summary navigation button for interaction checks");
+            QVERIFY2(scrollIntoView(summaryNav, QStringLiteral("vegaConfig_navFlickable")),
+                     "Failed to scroll the VEGA summary navigation button into view");
+
+            const QPointF summaryCenter =
+                summaryNav->mapToScene(QPointF(summaryNav->width() / 2, summaryNav->height() / 2));
+            QTest::mouseMove(_window, summaryCenter.toPoint());
+            QTRY_VERIFY2_WITH_TIMEOUT(summaryNav->property("hovered").toBool(),
+                                      "VEGA navigation button did not enter the hover state", 2000);
+
+            QTest::mouseMove(_window, QPoint(_window->width() - 2, 2));
+            QTRY_VERIFY2_WITH_TIMEOUT(!summaryNav->property("hovered").toBool(),
+                                      "VEGA navigation button did not leave the hover state", 2000);
+
+            summaryNav->forceActiveFocus();
+            QTRY_VERIFY2_WITH_TIMEOUT(_window->property("activeFocusItem").value<QQuickItem*>() == summaryNav,
+                                      "VEGA navigation button did not take keyboard focus", 2000);
+            QTest::keyClick(_window, Qt::Key_Space);
+            QTRY_VERIFY2_WITH_TIMEOUT(pageLoader->property("item").value<QQuickItem*>() &&
+                                          pageLoader->property("item").value<QQuickItem*>()->objectName() ==
+                                              QLatin1String("vegaSummary_root"),
+                                      "Space did not activate the focused VEGA navigation button", 3000);
         });
 }
 

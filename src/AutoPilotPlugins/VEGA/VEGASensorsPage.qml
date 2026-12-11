@@ -77,16 +77,13 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Sensors")
         description: qsTr("Live IMU, barometer, GNSS and magnetometer telemetry, plus RAM-only sensor parameters.")
-        capabilityState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaSensors_calUnsupportedBanner"
         Layout.fillWidth: true
-        tagLabel: qsTr("Boot-Time Only")
         title: qsTr("Runtime calibration is not implemented")
         message: qsTr("MAV_CMD_PREFLIGHT_CALIBRATION is rejected. IMU and barometer calibrate at boot; the magnetometer is stubbed. Bias and filter parameters below apply to volatile RAM only.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -103,8 +100,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Calibration")
             subtitle: qsTr("Runtime MAVLink calibration commands are disabled")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
 
             QGCLabel {
                 Layout.fillWidth: true
@@ -163,8 +158,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Live Sensor Telemetry")
             subtitle: qsTr("HIGHRES_IMU, SCALED_IMU, and GPS_RAW_INT")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
 
             VEGAKeyValueRow {
                 label: qsTr("IMU accelerometer")
@@ -175,8 +168,8 @@ VEGAPageShell {
                                  .arg(root.telemetry.accelMss.z.toFixed(2))
                            : qsTr("Unavailable")
                 detail: root._hasCaps ? root.capabilities.imuDetail : ""
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
+                showStatus: true
+                statusState: root._hasCaps ? root.capabilities.imuState : VEGACapabilityModel.Unknown
                 showDivider: true
             }
 
@@ -202,8 +195,8 @@ VEGAPageShell {
                                  .arg(root.telemetry.pressureAltM.toFixed(2))
                            : qsTr("Unavailable")
                 detail: root._hasCaps ? root.capabilities.baroDetail : ""
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.baroState : VEGACapabilityModel.Unknown
+                showStatus: true
+                statusState: root._hasCaps ? root.capabilities.baroState : VEGACapabilityModel.Unknown
                 showDivider: true
             }
 
@@ -225,17 +218,17 @@ VEGAPageShell {
                     return qsTr("No GPS")
                 }
                 detail: root._hasCaps ? root.capabilities.gnssDetail : ""
-                showBadge: true
-                badgeState: root._hasCaps ? root.capabilities.gnssState : VEGACapabilityModel.Unknown
+                showStatus: true
+                statusState: root._hasCaps ? root.capabilities.gnssState : VEGACapabilityModel.Unknown
                 showDivider: true
             }
 
             VEGAKeyValueRow {
                 label: qsTr("Magnetometer")
                 detail: root._hasCaps ? root.capabilities.magDetail : ""
-                showBadge: true
-                badgeObjectName: "vegaSensors_magBadge"
-                badgeState: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unsupported
+                showStatus: true
+                statusObjectName: "vegaSensors_magBadge"
+                statusState: root._hasCaps ? root.capabilities.magState : VEGACapabilityModel.Unsupported
                 showDivider: false
             }
         }
@@ -245,8 +238,6 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("IMU Bias Offsets (RAM-Only)")
         subtitle: qsTr("Applied to gyro (mdps) and accelerometer (mg) readings; resets on reboot")
-        showBadge: true
-        badgeState: root._hasCaps ? root.capabilities.parametersState : VEGACapabilityModel.Unknown
 
         Repeater {
             model: root._imuBiasParams

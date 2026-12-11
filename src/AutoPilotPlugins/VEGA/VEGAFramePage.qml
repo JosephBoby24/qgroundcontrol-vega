@@ -44,16 +44,13 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Frame")
         description: qsTr("Configure the Quad frame geometry in active firmware RAM.")
-        capabilityState: root._hasCaps ? root.capabilities.frameParamState : VEGACapabilityModel.Unknown
     }
 
     VEGAPhaseNoticeBanner {
         objectName: "vegaFrame_ramBanner"
         Layout.fillWidth: true
-        tagLabel: qsTr("Volatile RAM")
         title: qsTr("RAM-only frame configuration")
         message: qsTr("VEGA ARIES accepts Quad (1) with Plus (0) or X (1). Settings reset on reboot. Motor output and flash persistence are not implemented.")
-        accentColor: VEGATheme.warning
     }
 
     GridLayout {
@@ -68,8 +65,6 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Frame Geometry")
             subtitle: qsTr("Select X (1) or Plus (0) and apply to volatile RAM")
-            showBadge: true
-            badgeState: root._hasCaps ? root.capabilities.frameParamState : VEGACapabilityModel.Unknown
 
             RowLayout {
                 Layout.fillWidth: true
@@ -116,8 +111,10 @@ VEGAPageShell {
                     background: Rectangle {
                         color: plusButton.selected ? VEGATheme.selectionSubtle : VEGATheme.bgElevated
                         border.width: 1
-                        border.color: plusButton.selected ? VEGATheme.accent : VEGATheme.borderSubtle
-                        radius: 2
+                        border.color: plusButton.selected || (plusButton.enabled && plusButton.hovered)
+                                          ? VEGATheme.accent
+                                          : VEGATheme.borderSubtle
+                        radius: ScreenTools.defaultBorderRadius
                     }
 
                     contentItem: ColumnLayout {
@@ -142,7 +139,7 @@ VEGAPageShell {
                         QGCLabel {
                             Layout.alignment: Qt.AlignHCenter
                             text: root._confirmedType === 0 ? qsTr("Active in RAM") : qsTr("Select")
-                            color: root._confirmedType === 0 ? VEGATheme.success : VEGATheme.textSecondary
+                            color: root._confirmedType === 0 ? VEGATheme.accent : VEGATheme.textSecondary
                             font.pointSize: ScreenTools.smallFontPointSize
                         }
                     }
@@ -167,8 +164,10 @@ VEGAPageShell {
                     background: Rectangle {
                         color: xButton.selected ? VEGATheme.selectionSubtle : VEGATheme.bgElevated
                         border.width: 1
-                        border.color: xButton.selected ? VEGATheme.accent : VEGATheme.borderSubtle
-                        radius: 2
+                        border.color: xButton.selected || (xButton.enabled && xButton.hovered)
+                                          ? VEGATheme.accent
+                                          : VEGATheme.borderSubtle
+                        radius: ScreenTools.defaultBorderRadius
                     }
 
                     contentItem: ColumnLayout {
@@ -193,7 +192,7 @@ VEGAPageShell {
                         QGCLabel {
                             Layout.alignment: Qt.AlignHCenter
                             text: root._confirmedType === 1 ? qsTr("Active in RAM") : qsTr("Select")
-                            color: root._confirmedType === 1 ? VEGATheme.success : VEGATheme.textSecondary
+                            color: root._confirmedType === 1 ? VEGATheme.accent : VEGATheme.textSecondary
                             font.pointSize: ScreenTools.smallFontPointSize
                         }
                     }
@@ -215,7 +214,7 @@ VEGAPageShell {
                         (root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteRejected ||
                          root._frameTypeEntry.writeState === VEGAParameterController.WriteState.WriteTimedOut ||
                          root._frameTypeEntry.writeState === VEGAParameterController.WriteState.ConnectionLost))
-                           ? VEGATheme.error
+                           ? VEGATheme.accent
                            : VEGATheme.textPrimary
                 font.pointSize: ScreenTools.defaultFontPointSize
                 wrapMode: Text.WordWrap
@@ -282,12 +281,12 @@ VEGAPageShell {
             Layout.alignment: Qt.AlignTop
             title: qsTr("Active Frame")
             subtitle: qsTr("Confirmed firmware values updated only after PARAM_VALUE acknowledgement")
-            showBadge: true
-            badgeObjectName: "vegaFrame_classFixedBadge"
-            badgeState: root._paramsConfirmed
+            showStatus: true
+            statusObjectName: "vegaFrame_classFixedBadge"
+            statusState: root._paramsConfirmed
                             ? VEGACapabilityModel.Available
                             : VEGACapabilityModel.Unknown
-            badgeLabel: qsTr("Quad (1) fixed")
+            statusLabel: qsTr("Quad (1) fixed")
 
             RowLayout {
                 Layout.fillWidth: true
@@ -339,8 +338,8 @@ VEGAPageShell {
                     VEGAKeyValueRow {
                         label: qsTr("Operational mixer / motor path")
                         detail: root._hasCaps ? root.capabilities.frameDetail : ""
-                        showBadge: true
-                        badgeState: root._hasCaps ? root.capabilities.frameOperationalState : VEGACapabilityModel.Unknown
+                        showStatus: true
+                        statusState: root._hasCaps ? root.capabilities.frameOperationalState : VEGACapabilityModel.Unknown
                         labelColumnWidth: Math.round(ScreenTools.defaultFontPixelWidth * 18)
                         showDivider: false
                     }
@@ -395,8 +394,8 @@ VEGAPageShell {
         VEGAKeyValueRow {
             label: qsTr("Non-Quad frame classes")
             detail: qsTr("Hex, octo, plane and rover classes are rejected by firmware.")
-            showBadge: true
-            badgeState: VEGACapabilityModel.Unsupported
+            showStatus: true
+            statusState: VEGACapabilityModel.Unsupported
             showDivider: false
         }
 
